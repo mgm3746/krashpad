@@ -164,7 +164,9 @@ public class Jdk8 {
 
         // RHEL7 amd64 OpenJDK8 rpm
         RHEL7_X86_64_RPMS = new HashMap<String, Release>();
-        RHEL7_X86_64_RPMS.put("LATEST", new Release("Nov 5 2026 11:20:00", 53, "1.8.0_512-b09"));
+        RHEL7_X86_64_RPMS.put("LATEST", new Release("Nov 16 2026 15:31:32", 54, "1.8.0_514-b01"));
+        RHEL7_X86_64_RPMS.put("java-1.8.0-openjdk-1.8.0.514.b01-1.1.el7_9.x86_64",
+                new Release("Nov 16 2026 15:31:32", 54, "1.8.0_514-b01"));
         RHEL7_X86_64_RPMS.put("java-1.8.0-openjdk-1.8.0.512.b09-1.1.el7_9.x86_64",
                 new Release("Nov 5 2026 11:20:00", 53, "1.8.0_512-b09"));
         RHEL7_X86_64_RPMS.put("java-1.8.0-openjdk-1.8.0.504.b01-1.1.el7_9.x86_64",
@@ -322,7 +324,9 @@ public class Jdk8 {
 
         // RHEL8 amd64 OpenJDK8 rpm
         RHEL8_X86_64_RPMS = new HashMap<String, Release>();
-        RHEL8_X86_64_RPMS.put("LATEST", new Release("Nov 4 2026 16:08:45", 36, "1.8.0_512-b09"));
+        RHEL8_X86_64_RPMS.put("LATEST", new Release("Nov 14 2026 00:05:25", 37, "1.8.0_514-b01"));
+        RHEL8_X86_64_RPMS.put("java-1.8.0-openjdk-1.8.0.514.b01-1.1.el8.x86_64",
+                new Release("Nov 14 2026 00:05:25", 37, "1.8.0_514-b01"));
         RHEL8_X86_64_RPMS.put("java-1.8.0-openjdk-1.8.0.512.b09-1.2.el8.x86_64",
                 new Release("Nov 4 2026 16:08:45", 36, "1.8.0_512-b09"));
         RHEL8_X86_64_RPMS.put("java-1.8.0-openjdk-1.8.0.504.b01-1.1.el8.x86_64",
@@ -564,7 +568,11 @@ public class Jdk8 {
 
         // RHEL9 amd64 OpenJDK8 rpm
         RHEL9_X86_64_RPMS = new HashMap<String, Release>();
-        RHEL9_X86_64_RPMS.put("LATEST", new Release("Nov 4 2026 16:08:45", 23, "1.8.0_512-b09"));
+        RHEL9_X86_64_RPMS.put("LATEST", new Release("Nov 14 2026 00:05:25", 24, "1.8.0_514-b01"));
+        RHEL9_X86_64_RPMS.put("java-1.8.0-openjdk-1.8.0.514.b01-1.2.el9.x86_64",
+                new Release("Nov 14 2026 00:05:25", 24, "1.8.0_514-b01"));
+        RHEL9_X86_64_RPMS.put("java-1.8.0-openjdk-1.8.0.514.b01-1.1.el9.x86_64",
+                new Release("Nov 14 2026", 24, "1.8.0_514-b01"));
         RHEL9_X86_64_RPMS.put("java-1.8.0-openjdk-1.8.0.512.b09-1.2.el9.x86_64",
                 new Release("Nov 4 2026 16:08:45", 23, "1.8.0_512-b09"));
         RHEL9_X86_64_RPMS.put("java-1.8.0-openjdk-1.8.0.512.b09-1.1.el9.x86_64",
@@ -653,7 +661,8 @@ public class Jdk8 {
         // RHEL amd64 OpenJDK8 zip
         // First RHEL zip was 1.8.0_222.
         RHEL_ZIPS = new HashMap<String, Release>();
-        RHEL_ZIPS.put("LATEST", new Release("Nov 4 2026 14:08:45", 34, "1.8.0_512-b09"));
+        RHEL_ZIPS.put("LATEST", new Release("Nov 13 2026 21:50:47", 35, "1.8.0_514-b01"));
+        RHEL_ZIPS.put("1.8.0_514-b01", new Release("Nov 13 2026 21:50:47", 35, "1.8.0_514-b01"));
         RHEL_ZIPS.put("1.8.0_512-b09", new Release("Nov 4 2026 14:08:45", 34, "1.8.0_512-b09"));
         RHEL_ZIPS.put("1.8.0_504-b01", new Release("Aug 10 2026 16:47:30", 33, "1.8.0_504-b01"));
         RHEL_ZIPS.put("1.8.0_502-b07", new Release("Jul 17 2026 13:27:00", 32, "1.8.0_502-b07"));
@@ -692,7 +701,8 @@ public class Jdk8 {
         // Windows amd64 OpenJDK8 zip
         // First RH Windows release was 1.8.0_191-1-redhat-b12. There was no RH Windows release for u202.
         WINDOWS_ZIPS = new HashMap<String, Release>();
-        WINDOWS_ZIPS.put("LATEST", new Release("Nov 4 2026", 39, "1.8.0_512-b09"));
+        WINDOWS_ZIPS.put("LATEST", new Release("Nov 13 2026", 40, "1.8.0_514-b01"));
+        WINDOWS_ZIPS.put("1.8.0_514-b01", new Release("Nov 13 2026", 40, "1.8.0_514-b01"));
         WINDOWS_ZIPS.put("1.8.0_512-b09", new Release("Nov 4 2026", 39, "1.8.0_512-b09"));
         WINDOWS_ZIPS.put("1.8.0_504-b01", new Release("Aug 10 2026", 38, "1.8.0_504-b01"));
         WINDOWS_ZIPS.put("1.8.0_502-b07", new Release("Jul 17 2026", 37, "1.8.0_502-b07"));

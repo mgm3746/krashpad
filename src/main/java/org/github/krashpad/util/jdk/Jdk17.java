@@ -64,7 +64,9 @@ public class Jdk17 {
 
         // RHEL8 amd64 OpenJDK17 rpm
         RHEL8_X86_64_RPMS = new HashMap<String, Release>();
-        RHEL8_X86_64_RPMS.put("LATEST", new Release("Oct 20 2026 00:00:00", 24, "17.0.21+9-LTS"));
+        RHEL8_X86_64_RPMS.put("LATEST", new Release("Nov 17 2026 00:00:00", 25, "17.0.21.1+2-LTS"));
+        RHEL8_X86_64_RPMS.put("java-21-openjdk-21.0.13.1.2-1.1.el8.x86_64",
+                new Release("Nov 17 2026 00:00:00", 25, "17.0.21.1+2-LTS"));
         RHEL8_X86_64_RPMS.put("java-17-openjdk-17.0.21.0.9-2.1.el8.x86_64",
                 new Release("Oct 20 2026 00:00:00", 24, "17.0.21+9-LTS"));
         RHEL8_X86_64_RPMS.put("java-17-openjdk-17.0.20.1.1-1.1.el8.x86_64",
@@ -181,7 +183,11 @@ public class Jdk17 {
 
         // RHEL9 amd64 OpenJDK17 rpm
         RHEL9_X86_64_RPMS = new HashMap<String, Release>();
-        RHEL9_X86_64_RPMS.put("LATEST", new Release("Oct 20 2026 00:00:00", 21, "17.0.21+9-LTS"));
+        RHEL9_X86_64_RPMS.put("LATEST", new Release("Nov 17 2026 00:00:00", 22, "17.0.21.1+2-LTS"));
+        RHEL9_X86_64_RPMS.put("java-17-openjdk-17.0.21.1.2-2.2.el9.x86_64",
+                new Release("Nov 17 2026 00:00:00", 22, "17.0.21.1+2-LTS"));
+        RHEL9_X86_64_RPMS.put("java-17-openjdk-17.0.21.1.2-2.1.el9.x86_64",
+                new Release("Nov 17 2026 00:00:00", 22, "17.0.21.1+2-LTS"));
         RHEL9_X86_64_RPMS.put("java-17-openjdk-17.0.21.0.9-2.2.el9.x86_64",
                 new Release("Oct 20 2026 00:00:00", 21, "17.0.21+9-LTS"));
         RHEL9_X86_64_RPMS.put("java-17-openjdk-17.0.21.0.9-2.1.el9.x86_64",
@@ -258,7 +264,8 @@ public class Jdk17 {
 
         // RHEL amd64 OpenJDK17 zip
         RHEL_ZIPS = new HashMap<String, Release>();
-        RHEL_ZIPS.put("LATEST", new Release("Oct 20 2026 00:00:00", 24, "17.0.21+9-LTS"));
+        RHEL_ZIPS.put("LATEST", new Release("Nov 17 2026 00:00:00", 25, "17.0.21.1+2-LTS"));
+        RHEL_ZIPS.put("17.0.21.1+2-LTS", new Release("Nov 17 2026 00:00:00", 25, "17.0.21.1+2-LTS"));
         RHEL_ZIPS.put("17.0.21+9-LTS", new Release("Oct 20 2026 00:00:00", 24, "17.0.21+9-LTS"));
         RHEL_ZIPS.put("17.0.20.1+1-LTS", new Release("Aug 18 2026 00:00:00", 23, "17.0.20.1+1-LTS"));
         RHEL_ZIPS.put("17.0.20+8-LTS", new Release("Jul 21 2026 00:00:00", 22, "17.0.20+8-LTS"));
@@ -289,7 +296,8 @@ public class Jdk17 {
 
         // Windows amd64 OpenJDK17 zip
         WINDOWS_ZIPS = new HashMap<String, Release>();
-        WINDOWS_ZIPS.put("LATEST", new Release("Oct 20 2026 00:00:00", 25, "17.0.21+9-LTS"));
+        WINDOWS_ZIPS.put("LATEST", new Release("Nov 17 2026 00:00:00", 26, "17.0.21.1+2-LTS"));
+        WINDOWS_ZIPS.put("17.0.21.1+2-LTS", new Release("Nov 17 2026 00:00:00", 26, "17.0.21.1+2-LTS"));
         WINDOWS_ZIPS.put("17.0.21+9-LTS", new Release("Oct 20 2026 00:00:00", 25, "17.0.21+9-LTS"));
         WINDOWS_ZIPS.put("17.0.20.1+1-LTS", new Release("Aug 18 2026 00:00:00", 24, "17.0.20.1+1-LTS"));
         WINDOWS_ZIPS.put("17.0.20+8-LTS", new Release("Jul 21 2026 00:00:00", 23, "17.0.20+8-LTS"));

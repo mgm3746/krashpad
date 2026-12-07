@@ -69,7 +69,9 @@ public class Jdk11 {
 
         // RHEL7 amd64 OpenJDK11 rpm
         RHEL7_X86_64_RPMS = new HashMap<String, Release>();
-        RHEL7_X86_64_RPMS.put("LATEST", new Release("Nov 2 2026 11:15:56", 37, "11.0.33+10-LTS"));
+        RHEL7_X86_64_RPMS.put("LATEST", new Release("Nov 12 2026 12:04:15", 38, "11.0.33.1+1-LTS"));
+        RHEL7_X86_64_RPMS.put("java-11-openjdk-11.0.33.1.1-1.el7_9.x86_64",
+                new Release("Nov 12 2026 12:04:15", 38, "11.0.33.1+1-LTS"));
         RHEL7_X86_64_RPMS.put("java-11-openjdk-11.0.33.0.10-1.el7_9.x86_64",
                 new Release("Nov 2 2026 11:15:56", 37, "11.0.33+10-LTS"));
         RHEL7_X86_64_RPMS.put("java-11-openjdk-11.0.32.1.1-1.el7_9.x86_64",
@@ -150,7 +152,9 @@ public class Jdk11 {
 
         // RHEL8 amd64 OpenJDK11 rpm
         RHEL8_X86_64_RPMS = new HashMap<String, Release>();
-        RHEL8_X86_64_RPMS.put("LATEST", new Release("Nov 2 2026 15:34:32", 38, "11.0.33+10-LTS"));
+        RHEL8_X86_64_RPMS.put("LATEST", new Release("Nov 12 2026 19:44:13", 39, "11.0.33.1+1-LTS"));
+        RHEL8_X86_64_RPMS.put("java-11-openjdk-11.0.33.1.1-1.el8.x86_64",
+                new Release("Nov 12 2026 19:44:13", 39, "11.0.33.1+1-LTS"));
         RHEL8_X86_64_RPMS.put("java-11-openjdk-11.0.33.0.10-1.el8.x86_64",
                 new Release("Nov 2 2026 15:34:32", 38, "11.0.33+10-LTS"));
         RHEL8_X86_64_RPMS.put("java-11-openjdk-11.0.32.1.1-1.el8.x86_64",
@@ -372,7 +376,9 @@ public class Jdk11 {
 
         // RHEL9 amd64 OpenJDK11 rpm
         RHEL9_X86_64_RPMS = new HashMap<String, Release>();
-        RHEL9_X86_64_RPMS.put("LATEST", new Release("Nov 2 2026 15:34:32", 21, "11.0.33+10-LTS"));
+        RHEL9_X86_64_RPMS.put("LATEST", new Release("Nov 12 2026 19:44:13", 22, "11.0.33.1+1-LTS"));
+        RHEL9_X86_64_RPMS.put("java-11-openjdk-11.0.33.1.1-1.el9.x86_64",
+                new Release("Nov 12 2026 19:44:13", 22, "11.0.33.1+1-LTS"));
         RHEL9_X86_64_RPMS.put("java-11-openjdk-11.0.33.0.10-1.el9.x86_64",
                 new Release("Nov 2 2026 15:34:32", 21, "11.0.33+10-LTS"));
         RHEL9_X86_64_RPMS.put("java-11-openjdk-11.0.32.1.1-1.el9.x86_64",
@@ -441,7 +447,8 @@ public class Jdk11 {
         // RHEL amd64 OpenJDK11 zip
         // First RHEL zip was 11.0.4.11.
         RHEL_ZIPS = new HashMap<String, Release>();
-        RHEL_ZIPS.put("LATEST", new Release("Nov 2 2026 14:53:10", 35, "11.0.33+10-LTS"));
+        RHEL_ZIPS.put("LATEST", new Release("Nov 12 2026 17:47:56", 36, "11.0.33.1+1-LTS"));
+        RHEL_ZIPS.put("11.0.33.1+1-LTS", new Release("Nov 12 2026 17:47:56", 36, "11.0.33.1+1-LTS"));
         RHEL_ZIPS.put("11.0.33+10-LTS", new Release("Nov 2 2026 14:53:10", 35, "11.0.33+10-LTS"));
         RHEL_ZIPS.put("11.0.32.1+1-LTS", new Release("Aug 12 2026 12:46:35", 34, "11.0.32.1+1-LTS"));
         RHEL_ZIPS.put("11.0.32+9-LTS", new Release("Jul 14 2026 08:08:41", 33, "11.0.32+9-LTS"));
@@ -484,7 +491,8 @@ public class Jdk11 {
         // Windows amd64 OpenJDK11 zip
         // First Windows zip was 11.0.1.13.
         WINDOWS_ZIPS = new HashMap<String, Release>();
-        WINDOWS_ZIPS.put("LATEST", new Release("Nov 2 2026", 42, "11.0.33+10-LTS"));
+        WINDOWS_ZIPS.put("LATEST", new Release("Nov 12 2026", 43, "11.0.33.1+1-LTS"));
+        WINDOWS_ZIPS.put("11.0.33.1+1-LTS", new Release("Nov 12 2026", 43, "11.0.33.1+1-LTS"));
         WINDOWS_ZIPS.put("11.0.33+10-LTS", new Release("Nov 2 2026", 42, "11.0.33+10-LTS"));
         WINDOWS_ZIPS.put("11.0.32.1+1-LTS", new Release("Aug 12 2026", 41, "11.0.32.1+1-LTS"));
         WINDOWS_ZIPS.put("11.0.32+9-LTS", new Release("Jul 14 2026", 40, "11.0.32+9-LTS"));

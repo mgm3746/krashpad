@@ -69,7 +69,9 @@ public class Jdk21 {
 
         // RHEL8 amd64 OpenJDK21 rpm
         RHEL8_X86_64_RPMS = new HashMap<String, Release>();
-        RHEL8_X86_64_RPMS.put("LATEST", new Release("2026-11-17T00:00:00Z", 17, "21.0.13.1+2-LTS"));
+        RHEL8_X86_64_RPMS.put("LATEST", new Release("2026-11-17T00:00:00Z", 18, "21.0.13.1+2-LTS"));
+        RHEL8_X86_64_RPMS.put("java-21-openjdk-21.0.13.1.2-1.1.el8.x86_64",
+                new Release("2026-11-17T00:00:00Z", 18, "21.0.13.1+2-LTS"));
         RHEL8_X86_64_RPMS.put("java-21-openjdk-21.0.13.1.2-1.1.el8.x86_64",
                 new Release("2026-11-17T00:00:00Z", 17, "21.0.13.1+2-LTS"));
         RHEL8_X86_64_RPMS.put("java-21-openjdk-21.0.13.0.9-1.1.el8.x86_64",
@@ -109,7 +111,11 @@ public class Jdk21 {
 
         // RHEL9 amd64 OpenJDK21 rpm
         RHEL9_X86_64_RPMS = new HashMap<String, Release>();
-        RHEL9_X86_64_RPMS.put("LATEST", new Release("2026-10-20T00:00:00Z", 17, "21.0.13+9-LTS"));
+        RHEL9_X86_64_RPMS.put("LATEST", new Release("2026-11-17T00:00:00Z", 18, "21.0.13.1+2-LTS"));
+        RHEL9_X86_64_RPMS.put("java-21-openjdk-21.0.13.1.2-1.2.el9.x86_64",
+                new Release("2026-11-17T00:00:00Z", 18, "21.0.13.1+2-LTS"));
+        RHEL9_X86_64_RPMS.put("java-21-openjdk-21.0.13.1.2-1.1.el9.x86_64",
+                new Release("2026-11-17T00:00:00Z", 18, "21.0.13.1+2-LTS"));
         RHEL9_X86_64_RPMS.put("java-21-openjdk-21.0.13.0.9-1.2.el9.x86_64",
                 new Release("2026-10-20T00:00:00Z", 17, "21.0.13+9-LTS"));
         RHEL9_X86_64_RPMS.put("java-21-openjdk-21.0.13.0.9-1.1.el9.x86_64",
@@ -156,7 +162,8 @@ public class Jdk21 {
         // RHEL10 amd64 OpenJDK21 rpm. Note JAVA_HOME does not include the rpm name and is generic
         // (/usr/lib/jvm/java-21-openjdk) for all rpm versions (it's not possible to install multiple minor versions).
         RHEL10_X86_64_RPMS = new HashMap<String, Release>();
-        RHEL10_X86_64_RPMS.put("LATEST", new Release("2026-10-20T00:00:00Z", 9, "21.0.13+9-LTS"));
+        RHEL10_X86_64_RPMS.put("LATEST", new Release("2026-11-17T00:00:00Z", 10, "21.0.13.1+2-LTS"));
+        RHEL10_X86_64_RPMS.put("21.0.13.1+2-LTS", new Release("2026-11-17T00:00:00Z", 10, "21.0.13.1+2-LTS"));
         RHEL10_X86_64_RPMS.put("21.0.13+9-LTS", new Release("2026-10-20T00:00:00Z", 9, "21.0.13+9-LTS"));
         RHEL10_X86_64_RPMS.put("21.0.12.1+1-LTS", new Release("2026-08-18T00:00:00Z", 8, "21.0.12.1+1-LTS"));
         RHEL10_X86_64_RPMS.put("21.0.12+8-LTS", new Release("2026-07-21T00:00:00Z", 7, "21.0.12+8-LTS"));
@@ -169,7 +176,8 @@ public class Jdk21 {
 
         // RHEL amd64 OpenJDK21 zip
         RHEL_ZIPS = new HashMap<String, Release>();
-        RHEL_ZIPS.put("LATEST", new Release("2026-10-20T00:00:00Z", 14, "21.0.13+9-LTS"));
+        RHEL_ZIPS.put("LATEST", new Release("2026-11-17T00:00:00Z", 15, "21.0.13.1+2-LTS"));
+        RHEL_ZIPS.put("21.0.13.1+2-LTS", new Release("2026-11-17T00:00:00Z", 15, "21.0.13.1+2-LTS"));
         RHEL_ZIPS.put("21.0.13+9-LTS", new Release("2026-10-20T00:00:00Z", 14, "21.0.13+9-LTS"));
         RHEL_ZIPS.put("21.0.12.1+1-LTS", new Release("2026-08-18T00:00:00Z", 13, "21.0.12.1+1-LTS"));
         RHEL_ZIPS.put("21.0.12+8-LTS", new Release("2026-07-21T00:00:00Z", 12, "21.0.12+8-LTS"));
@@ -187,7 +195,8 @@ public class Jdk21 {
 
         // Windows amd64 OpenJDK21 zip
         WINDOWS_ZIPS = new HashMap<String, Release>();
-        WINDOWS_ZIPS.put("LATEST", new Release("2026-10-20T00:00:00Z", 14, "21.0.13+9-LTS"));
+        WINDOWS_ZIPS.put("LATEST", new Release("2026-11-17T00:00:00Z", 15, "21.0.13.1+2-LTS"));
+        WINDOWS_ZIPS.put("21.0.13.1+2-LTS", new Release("2026-11-17T00:00:00Z", 15, "21.0.13.1+2-LTS"));
         WINDOWS_ZIPS.put("21.0.13+9-LTS", new Release("2026-10-20T00:00:00Z", 14, "21.0.13+9-LTS"));
         WINDOWS_ZIPS.put("21.0.12.1+1-LTS", new Release("2026-08-18T00:00:00Z", 13, "21.0.12.1+1-LTS"));
         WINDOWS_ZIPS.put("21.0.12+8-LTS", new Release("2026-07-21T00:00:00Z", 12, "21.0.12+8-LTS"));
