@@ -67,11 +67,12 @@ public class StackSlotToMemoryMapping implements LogEvent {
             + " - (final|injected|itable length|private|protected|public|static final|strict|transient|volatile|"
             + "vtable length) |"
             // Trailing colon
-            + " - (access|arrays|class annotations|class loader data|class type annotations|constants|default_methods|"
-            + "fake entry for (array|mirror|oop_size|static_oop_field_count)|field annotations|field type annotations|"
-            + "flags|generic signature|host class|inner classes|instance size|java mirror|klass size|length|"
-            + "local interfaces|methods|method ordering|name|nest members|non-static oop maps|permitted subclasses|"
-            + "signature|source file|state|string|sub|super|trans. interfaces):|"
+            + " - (access|arrays|bitmap|class annotations|class loader data|class type annotations|constants|"
+            + "default_methods|fake entry for (array|mirror|oop_size|static_oop_field_count)|field annotations|"
+            + "field type annotations|flags|generic signature|hash_slot|host class|inner classes|instance size|"
+            + "java mirror|klass size|length|local interfaces|methods|method ordering|name|nest members|"
+            + "non-static oop maps|permitted subclasses|secondary supers|signature|source file|state|string|sub|super|"
+            + "trans. interfaces):|"
             // beginning space
             + " (dependencies|handler table|main code|metadata|nul chk table|oops|relocation|scopes data|scopes pcs|"
             + "stub code|total in heap) |"
