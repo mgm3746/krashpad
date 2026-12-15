@@ -172,8 +172,9 @@ public class Metaspace implements LogEvent, HeaderEvent {
             + "|[ ]{1,}BotD:|[ ]{1,}Both:|CDS:|[ ]{1,}Class( space)?:| class space|Chunk freelists:|"
             + "classChunk freelists:| - commit_granule_(bytes|words):|CompressedClassSpaceSize:|"
             + " - enlarge_chunks_in_place:|(Current|Initial) GC threshold|MaxMetaspaceSize:|Metaspace|"
-            + "MetaspaceReclaimPolicy:|No class space| - handle_deallocations:| - new_chunks_are_fully_committed:|"
-            + "[ ]{1,}Non-[c|C]lass( space)?:|Usage:| - uncommit_free_chunks:| - use_allocation_guard:|"
+            + "MetaspaceReclaimPolicy:|Narrow klass pointer bits|No class space| - handle_deallocations:|"
+            + " - new_chunks_are_fully_committed:|[ ]{1,}Non-[c|C]lass( space)?:|Usage:| - uncommit_free_chunks:|"
+            + "UseCompressedClassPointers | - use_allocation_guard:|"
             + " - virtual_space_node_default_size:|Virtual space:|" + JdkRegEx.SIZE2 + "|[ ]+" + JdkRegEx.SIZE2
             + " reserved,[ ]+" + JdkRegEx.SIZE2 + " \\([>]{0,1}" + JdkRegEx.PERCENT + "\\) committed|[ ]{0,}"
             + JdkRegEx.SIZE2 + " capacity,[ ]+" + JdkRegEx.SIZE2 + " \\([ ]{0,2}(>)?" + JdkRegEx.PERCENT

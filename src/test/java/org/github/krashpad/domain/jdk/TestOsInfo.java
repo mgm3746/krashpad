@@ -113,6 +113,13 @@ class TestOsInfo {
     }
 
     @Test
+    void testHummingbird() {
+        String logLine = "Hummingbird OS release";
+        assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.OS_INFO,
+                JdkUtil.LogEventType.OS_INFO.toString() + " not identified.");
+    }
+
+    @Test
     void testId() {
         String logLine = "ID=debian";
         assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.OS_INFO,

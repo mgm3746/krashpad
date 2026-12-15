@@ -355,9 +355,9 @@ public class JdkUtil {
     public static final HashMap<String, Release> getJdkReleases(FatalErrorLog fatalErrorLog) {
         HashMap<String, Release> releases = null;
         if (fatalErrorLog.getJavaVendor().equals(JavaVendor.RED_HAT)) {
-            if (fatalErrorLog.isRhel()) {
+            if (fatalErrorLog.isOsUserspaceRhel()) {
                 if (fatalErrorLog.isRhRpmMatch()) {
-                    switch (fatalErrorLog.getOsVersion()) {
+                    switch (fatalErrorLog.getOsVersionUserspace()) {
                     case RHEL6:
                         if (fatalErrorLog.getJavaSpecification() == JavaSpecification.JDK8) {
                             releases = Jdk8.RHEL6_X86_64_RPMS;
@@ -365,7 +365,7 @@ public class JdkUtil {
                         break;
                     case RHEL7:
                         if (fatalErrorLog.getJavaSpecification() == JavaSpecification.JDK8) {
-                            if (fatalErrorLog.getArchOs() == Arch.X86_64) {
+                            if (fatalErrorLog.getArchUserspace() == Arch.X86_64) {
                                 releases = Jdk8.RHEL7_X86_64_RPMS;
                             }
                         } else if (fatalErrorLog.getJavaSpecification() == JavaSpecification.JDK11) {
@@ -548,7 +548,8 @@ public class JdkUtil {
                 logEventType = LogEventType.BITS;
             } else if (CardTable.match(logLine)) {
                 logEventType = LogEventType.CARD_TABLE;
-            } else if (ClassInfo.match(logLine)) {
+            } else if (logLine.matches(ClassInfo._REGEX_HEADER)
+                    || (priorEvent instanceof ClassInfo && ClassInfo.match(logLine))) {
                 logEventType = LogEventType.CLASS_INFO;
             } else if (logLine.matches(ClassesLoadedEvent._REGEX_HEADER)
                     || (priorEvent instanceof ClassesLoadedEvent && ClassesLoadedEvent.match(logLine))) {

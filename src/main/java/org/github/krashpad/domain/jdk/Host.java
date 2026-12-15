@@ -29,10 +29,15 @@ import org.github.krashpad.util.jdk.JdkUtil.LogEventType;
  * Host information.
  * </p>
  * 
+ * <p>
+ * Oddly enough, with containers this seems to be the container (userspace) information, not the underly host (kernel).
+ * </p>
+ * 
  * <h2>Example Logging</h2>
  * 
  * <pre>
  * Host: Intel Core Processor (Skylake), 8 cores, 31G, Red Hat Enterprise Linux Workstation release 7.4 (Maipo)
+ * Host: INTEL(R) XEON(R) GOLD 6548N, 256 cores, 8G, Hummingbird OS release
  * </pre>
  * 
  * @author <a href="mailto:mmillson@redhat.com">Mike Millson</a>

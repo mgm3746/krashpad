@@ -31,9 +31,10 @@ import org.github.krashpad.util.jdk.JdkUtil.LogEventType;
  * </p>
  * 
  * <p>
- * uname information.
+ * uname (kernel) information. For containers, this is the host information, not the container, because containers do
+ * not have a kernel. Containers run on the host kernel.
  * </p>
- * 
+ *
  * <h2>Example Logging</h2>
  * 
  * <p>
@@ -77,8 +78,8 @@ public class Uname implements LogEvent, HeaderEvent {
     /**
      * Regular expression for the header.
      */
-    public static final String _REGEX_HEADER = "uname:[ ]{0,1}((Linux|SunOS) (\\d{1,})\\.(\\d{1,}).+"
-            + "(aarch64|i86pc|ppc64(le)?|s390x|sun4v|x86_64).*)";
+    public static final String _REGEX_HEADER = "^uname:[ ]{0,1}(((Linux|SunOS) (\\d{1,})\\.(\\d{1,})"
+            + "[ \\.\\-\\d_a-zA-Z]+(aarch64|i86pc|ppc64(le)?|s390x|sun4v|x86_64)).*)$";
 
     private static Pattern pattern = Pattern.compile(Uname.REGEX);
 
@@ -120,7 +121,7 @@ public class Uname implements LogEvent, HeaderEvent {
         Arch arch = Arch.UNKNOWN;
         Matcher matcher = pattern.matcher(logEntry);
         if (matcher.find()) {
-            int indexArch = 6;
+            int indexArch = 7;
             if (matcher.group(indexArch).equals("x86_64")) {
                 arch = Arch.X86_64;
             } else if (matcher.group(indexArch).equals("ppc64")) {
@@ -152,7 +153,7 @@ public class Uname implements LogEvent, HeaderEvent {
         int versionMajor = Integer.MIN_VALUE;
         Matcher matcher = pattern.matcher(logEntry);
         if (matcher.find()) {
-            versionMajor = Integer.parseInt(matcher.group(4));
+            versionMajor = Integer.parseInt(matcher.group(5));
         }
         return versionMajor;
     }
@@ -164,7 +165,7 @@ public class Uname implements LogEvent, HeaderEvent {
         int versionMinor = Integer.MIN_VALUE;
         Matcher matcher = pattern.matcher(logEntry);
         if (matcher.find()) {
-            versionMinor = Integer.parseInt(matcher.group(5));
+            versionMinor = Integer.parseInt(matcher.group(6));
         }
         return versionMinor;
     }
@@ -216,6 +217,22 @@ public class Uname implements LogEvent, HeaderEvent {
             osVersion = OsVersion.RHEL10;
         }
         return osVersion;
+    }
+
+    /**
+     * The kernel string. For example:
+     * 
+     * Linux 4.18.0-348.2.1.el8_5.x86_64
+     * 
+     * @return The Kernel string.
+     */
+    public String getKernelString() {
+        String kernelString = null;
+        Matcher matcher = pattern.matcher(logEntry);
+        if (matcher.find()) {
+            kernelString = matcher.group(3);
+        }
+        return kernelString;
     }
 
     /**

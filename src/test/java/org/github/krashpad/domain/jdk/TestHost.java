@@ -27,6 +27,15 @@ import org.junit.jupiter.api.Test;
 class TestHost {
 
     @Test
+    void testHummingbird() {
+        String logLine = "Host: INTEL(R) XEON(R) GOLD 6548N, 128 cores, 4G, Hummingbird OS release";
+        assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.HOST,
+                JdkUtil.LogEventType.HOST.toString() + " not identified.");
+        Host event = new Host(logLine);
+        assertEquals("Hummingbird OS release", event.getOsString(), "OS string not correct.");
+    }
+
+    @Test
     void testIdentity() {
         String logLine = "Host: Intel Core Processor (Skylake), 8 cores, 31G, Red Hat Enterprise Linux Workstation "
                 + "release 7.4 (Maipo)";

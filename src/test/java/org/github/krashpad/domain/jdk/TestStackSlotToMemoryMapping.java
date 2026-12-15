@@ -581,7 +581,7 @@ class TestStackSlotToMemoryMapping {
                 JdkUtil.identifyEventType(logLine, priorLogEvent),
                 JdkUtil.LogEventType.STACK_SLOT_TO_MEMORY_MAPPING.toString() + " not identified.");
     }
-    
+
     @Test
     void testHashSlot() {
         StackSlotToMemoryMapping priorLogEvent = new StackSlotToMemoryMapping("Stack slot to memory mapping:");
@@ -760,7 +760,7 @@ class TestStackSlotToMemoryMapping {
                 JdkUtil.identifyEventType(logLine, priorLogEvent),
                 JdkUtil.LogEventType.STACK_SLOT_TO_MEMORY_MAPPING.toString() + " not identified.");
     }
-    
+
     @Test
     void testScopesPcs() {
         StackSlotToMemoryMapping priorLogEvent = new StackSlotToMemoryMapping("Stack slot to memory mapping:");
@@ -768,7 +768,7 @@ class TestStackSlotToMemoryMapping {
         assertEquals(JdkUtil.LogEventType.STACK_SLOT_TO_MEMORY_MAPPING,
                 JdkUtil.identifyEventType(logLine, priorLogEvent),
                 JdkUtil.LogEventType.STACK_SLOT_TO_MEMORY_MAPPING.toString() + " not identified.");
-    } 
+    }
 
     @Test
     void testSecondarySupers() {

@@ -104,8 +104,6 @@ public class Main {
     private static void createReport(FatalErrorLog fel, boolean reportConsole, File reportFile, String logFileName) {
         FileWriter fileWriter = null;
         PrintWriter printWriter = null;
-        boolean isMemoryLimitedByContainer = fel.getOsMemoryTotal() > 0 && fel.getMemoryTotal() > 0
-                && fel.getOsMemoryTotal() != fel.getMemoryTotal();
         try {
             fileWriter = new FileWriter(reportFile);
             if (reportConsole) {
@@ -118,13 +116,10 @@ public class Main {
             printWriter.write("========================================" + Constants.LINE_SEPARATOR);
             printWriter.write("Host:" + Constants.LINE_SEPARATOR);
             printWriter.write("----------------------------------------" + Constants.LINE_SEPARATOR);
-            // Account for generic OS strings
-            if (fel.getOsString() != null && !fel.getOsString().equals("Linux")) {
-                printWriter.write("Version: " + fel.getOsString() + Constants.LINE_SEPARATOR);
-            } else {
-                printWriter.write("Version: " + fel.getOsVersion() + Constants.LINE_SEPARATOR);
+            if (fel.getOsStringKernel() != null) {
+                printWriter.write("OS: " + fel.getOsStringKernel() + Constants.LINE_SEPARATOR);
             }
-            printWriter.write("ARCH: " + fel.getArchOs() + Constants.LINE_SEPARATOR);
+            printWriter.write("ARCH: " + fel.getArchKernel() + Constants.LINE_SEPARATOR);
             if (fel.getCpusLogical() > Integer.MIN_VALUE) {
                 printWriter.write(
                         "CPUs (cpu x cpu cores x hyperthreading): " + fel.getCpusLogical() + Constants.LINE_SEPARATOR);
@@ -194,10 +189,11 @@ public class Main {
                 printWriter.write(hardwareCorrupted + Character.toString(org.github.joa.util.Constants.UNITS)
                         + Constants.LINE_SEPARATOR);
             }
-            if (isMemoryLimitedByContainer) {
+            if (fel.isContainer()) {
                 printWriter.write("========================================" + Constants.LINE_SEPARATOR);
                 printWriter.write("Container:" + Constants.LINE_SEPARATOR);
                 printWriter.write("----------------------------------------" + Constants.LINE_SEPARATOR);
+                printWriter.write("OS: " + fel.getOsStringUserspace() + Constants.LINE_SEPARATOR);
                 if (fel.getActiveProcessorCount() > Integer.MIN_VALUE) {
                     printWriter.write("CPUs: " + fel.getActiveProcessorCount() + Constants.LINE_SEPARATOR);
                 }
@@ -399,7 +395,7 @@ public class Main {
                                     org.github.joa.util.Constants.UNITS)
                             + Character.toString(org.github.joa.util.Constants.UNITS));
                     if (fel.getMemoryTotal() > 0) {
-                        String literal = isMemoryLimitedByContainer ? "Container Memory" : "Host Memory";
+                        String literal = fel.isContainer() ? "Container Memory" : "Host Memory";
                         printPercentage(printWriter, fel.getJvmMemoryTotalCommitted(), fel.getMemoryTotal(), literal);
                     }
                     printWriter.write(Constants.LINE_SEPARATOR);
@@ -409,7 +405,7 @@ public class Main {
                         + JdkUtil.convertSize(fel.getJvmMemoryTotalReserved(), 'B', org.github.joa.util.Constants.UNITS)
                         + Character.toString(org.github.joa.util.Constants.UNITS));
                 if (fel.getMemoryTotal() > 0) {
-                    String literal = isMemoryLimitedByContainer ? "Container Memory" : "Host Memory";
+                    String literal = fel.isContainer() ? "Container Memory" : "Host Memory";
                     printPercentage(printWriter, fel.getJvmMemoryTotalReserved(), fel.getMemoryTotal(), literal);
                 }
                 printWriter.write(Constants.LINE_SEPARATOR);
@@ -419,7 +415,7 @@ public class Main {
                         + JdkUtil.convertSize(fel.getJvmMemoryTotalUsed(), 'B', org.github.joa.util.Constants.UNITS)
                         + Character.toString(org.github.joa.util.Constants.UNITS));
                 if (fel.getMemoryTotal() > 0) {
-                    String literal = isMemoryLimitedByContainer ? "Container Memory" : "Host Memory";
+                    String literal = fel.isContainer() ? "Container Memory" : "Host Memory";
                     printPercentage(printWriter, fel.getJvmMemoryTotalUsed(), fel.getMemoryTotal(), literal);
                 }
                 printWriter.write(Constants.LINE_SEPARATOR);
@@ -484,15 +480,17 @@ public class Main {
                 printWriter.write("JVM Args: " + fel.getJvmArgs() + Constants.LINE_SEPARATOR);
             }
 
-            printWriter.write("========================================" + Constants.LINE_SEPARATOR);
-            printWriter.write("Threads:" + Constants.LINE_SEPARATOR);
-            printWriter.write("----------------------------------------" + Constants.LINE_SEPARATOR);
-            printWriter.write("Current thread: " + fel.getCurrentThreadName() + Constants.LINE_SEPARATOR);
-            if (fel.getCurrentThreadName() != null && fel.getCurrentThreadName().matches("^VMThread.+$")
-                    && fel.getVmOperation() != null) {
-                printWriter.write("VM operation: " + fel.getVmOperation().getName() + Constants.LINE_SEPARATOR);
-                printWriter.write("VM operation requested by thread: "
-                        + fel.getThread(fel.getVmOperation().getRequestedByThreadId()) + Constants.LINE_SEPARATOR);
+            if (!fel.getCurrentThreadName().equals(fel.getCurrentThreadName())) {
+                printWriter.write("========================================" + Constants.LINE_SEPARATOR);
+                printWriter.write("Threads:" + Constants.LINE_SEPARATOR);
+                printWriter.write("----------------------------------------" + Constants.LINE_SEPARATOR);
+                printWriter.write("Current thread: " + fel.getCurrentThreadName() + Constants.LINE_SEPARATOR);
+                if (fel.getCurrentThreadName() != null && fel.getCurrentThreadName().matches("^VMThread.+$")
+                        && fel.getVmOperation() != null) {
+                    printWriter.write("VM operation: " + fel.getVmOperation().getName() + Constants.LINE_SEPARATOR);
+                    printWriter.write("VM operation requested by thread: "
+                            + fel.getThread(fel.getVmOperation().getRequestedByThreadId()) + Constants.LINE_SEPARATOR);
+                }
             }
 
             if (!fel.getError().equals("")) {
@@ -511,23 +509,25 @@ public class Main {
                 printWriter.write(fel.getError() + Constants.LINE_SEPARATOR);
             }
 
-            printWriter.write("========================================" + Constants.LINE_SEPARATOR);
-            printWriter.write("Stack:" + Constants.LINE_SEPARATOR);
-            printWriter.write("----------------------------------------" + Constants.LINE_SEPARATOR);
-            List<Stack> stack = fel.getStacks();
-            Iterator<Stack> iteratorStackEvents = stack.iterator();
-            // Limit stack output for report readability
-            int stackLength = 0;
-            while (iteratorStackEvents.hasNext() && stackLength < 10) {
-                Stack se = iteratorStackEvents.next();
-                printWriter.write(se.getLogEntry() + Constants.LINE_SEPARATOR);
-                stackLength++;
+            if (!fel.getStacks().isEmpty()) {
+                printWriter.write("========================================" + Constants.LINE_SEPARATOR);
+                printWriter.write("Stack:" + Constants.LINE_SEPARATOR);
+                printWriter.write("----------------------------------------" + Constants.LINE_SEPARATOR);
+                List<Stack> stack = fel.getStacks();
+                Iterator<Stack> iteratorStackEvents = stack.iterator();
+                // Limit stack output for report readability
+                int stackLength = 0;
+                while (iteratorStackEvents.hasNext() && stackLength < 10) {
+                    Stack se = iteratorStackEvents.next();
+                    printWriter.write(se.getLogEntry() + Constants.LINE_SEPARATOR);
+                    stackLength++;
+                }
+                if (stack.size() > 10) {
+                    printWriter.write("..." + Constants.LINE_SEPARATOR);
+                }
             }
-            if (stack.size() > 10) {
-                printWriter.write("..." + Constants.LINE_SEPARATOR);
-            }
-            printWriter.write("========================================" + Constants.LINE_SEPARATOR);
 
+            printWriter.write("========================================" + Constants.LINE_SEPARATOR);
             // Analysis
             List<String[]> analysis = fel.getAnalysis();
             if (!analysis.isEmpty()) {

@@ -96,7 +96,7 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertEquals(Arch.SPARC, fel.getArchOs(), "Arch not correct.");
+        assertEquals(Arch.SPARC, fel.getArchUserspace(), "Arch not correct.");
         // No vm_info, so not possible to determine vendor
         assertEquals(JavaVendor.UNIDENTIFIED, fel.getJavaVendor(), "Java vendor not correct.");
         assertFalse(fel.hasAnalysis(Analysis.WARN_UNIDENTIFIED_LOG_LINE.getKey()),
@@ -296,7 +296,7 @@ class TestFatalErrorLog {
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
         assertFalse(fel.hasAnalysis(Analysis.WARN_UNIDENTIFIED_LOG_LINE.getKey()),
                 Analysis.WARN_UNIDENTIFIED_LOG_LINE + " analysis incorrectly identified.");
-        assertFalse(fel.isRhel(), "RHEL incorrectly identified.");
+        assertFalse(fel.isOsUserspaceRhel(), "RHEL incorrectly identified.");
         assertFalse(fel.hasAnalysis(Analysis.WARN_DEBUG_SYMBOLS.getKey()),
                 Analysis.WARN_DEBUG_SYMBOLS + " analysis incorrectly identified.");
         assertFalse(fel.hasAnalysis(Analysis.INFO_RH_BUILD_RPM_INSTALL.getKey()),
@@ -795,7 +795,7 @@ class TestFatalErrorLog {
                 + "oops)";
         Header he = new Header(headerLine);
         fel.getHeaders().add(he);
-        assertEquals(Arch.X86_64, fel.getArchOs(), "Arch not correct.");
+        assertEquals(Arch.X86_64, fel.getArchUserspace(), "Arch not correct.");
     }
 
     @Test
@@ -818,7 +818,7 @@ class TestFatalErrorLog {
                 + "compressed oops)";
         Header he2 = new Header(headerLine2);
         fel.getHeaders().add(he2);
-        assertEquals(Os.LINUX, fel.getOs(), "OS type not correct.");
+        assertEquals(Os.LINUX, fel.getOsTypeUserspace(), "OS type not correct.");
         assertEquals("1.8.0_301-b09", fel.getJdkReleaseString(), "Java release not correct.");
         assertEquals(JavaVendor.UNIDENTIFIED, fel.getJavaVendor(), "Java vendor not correct.");
     }
@@ -830,8 +830,8 @@ class TestFatalErrorLog {
                 + "oops)";
         Header he = new Header(headerLine);
         fel.getHeaders().add(he);
-        assertEquals(OsVersion.UNIDENTIFIED, fel.getOsVersion(), "OS version not correct.");
-        assertEquals(Os.LINUX, fel.getOs(), "OS type not correct.");
+        assertEquals(OsVersion.UNIDENTIFIED, fel.getOsVersionUserspace(), "OS version not correct.");
+        assertEquals(Os.LINUX, fel.getOsTypeUserspace(), "OS type not correct.");
     }
 
     @Test
@@ -928,6 +928,50 @@ class TestFatalErrorLog {
     }
 
     @Test
+    void testHummingbird() {
+        FatalErrorLog fel = new FatalErrorLog();
+        String os1 = "OS:";
+        OsInfo osEvent1 = new OsInfo(os1);
+        fel.getOsInfos().add(osEvent1);
+        String os2 = "Hummingbird OS release";
+        OsInfo osEvent2 = new OsInfo(os2);
+        String uname = "uname: Linux 5.14.0-427.125.1.el9_4.x86_64 #1 SMP PREEMPT_DYNAMIC Sat May 9 17:31:37 EDT 2026 "
+                + "x86_64";
+        Uname unameEvent = new Uname(uname);
+        fel.setUname(unameEvent);
+        String vmInfo = "vm_info: OpenJDK 64-Bit Server VM (25.0.5.1+2) for linux-amd64 JRE (25.0.5.1+2), built on "
+                + "2026-11-17T00:00:00Z with gcc 16.2.1 20261029 (Red Hat 16.2.1-3)";
+        VmInfo vmInfoEvent = new VmInfo(vmInfo);
+        fel.setVmInfo(vmInfoEvent);
+        fel.getOsInfos().add(osEvent2);
+        fel.doAnalysis();
+        assertEquals(Os.LINUX, fel.getOsTypeUserspace(), "OS not correct.");
+        assertFalse(fel.isOsUserspaceRhel(), "OS incorrectly identified as RHEL.");
+        assertFalse(fel.isRhBuildOpenJdk(), "OpenJDK build incorrectly idenitified as Red Hat.");
+        assertTrue(fel.isOsUserspaceHummingbird(), "OS not identified as Hummingbird.");
+        assertEquals(OsVendor.REDHAT, fel.getOsUserspaceVendor(), "OS vendor not correct.");
+        assertEquals(OsVersion.RHEL9, fel.getOsVersionKernel(), "OS Host version not correct.");
+        assertEquals(OsVersion.HUMMINGBIRD, fel.getOsVersionUserspace(), "OS Userspace version not correct.");
+        assertFalse(fel.hasAnalysis(Analysis.INFO_RH_BUILD_RPM_INSTALL.getKey()),
+                Analysis.INFO_RH_BUILD_RPM_INSTALL + " analysis incorrectly identified.");
+        assertFalse(fel.hasAnalysis(Analysis.INFO_RH_BUILD_CENTOS.getKey()),
+                Analysis.INFO_RH_BUILD_CENTOS + " analysis incorrectly identified.");
+        assertFalse(fel.hasAnalysis(Analysis.INFO_RH_BUILD_LINUX_ZIP.getKey()),
+                Analysis.INFO_RH_BUILD_LINUX_ZIP + " analysis incorrectly identified.");
+        assertFalse(fel.hasAnalysis(Analysis.INFO_RH_BUILD_LINUX_ZIP_OR_RPM_BASED.getKey()),
+                Analysis.INFO_RH_BUILD_LINUX_ZIP_OR_RPM_BASED + " analysis incorrectly identified.");
+        assertFalse(fel.hasAnalysis(Analysis.INFO_RH_BUILD_NOT.getKey()),
+                Analysis.INFO_RH_BUILD_NOT + " analysis incorrectly identified.");
+        assertFalse(fel.hasAnalysis(Analysis.INFO_RH_BUILD_RPM_BASED.getKey()),
+                Analysis.INFO_RH_BUILD_RPM_BASED + " analysis incorrectly identified.");
+        assertFalse(fel.hasAnalysis(Analysis.INFO_RH_BUILD_RPM_INSTALL.getKey()),
+                Analysis.INFO_RH_BUILD_RPM_INSTALL + " analysis incorrectly identified.");
+        assertTrue(fel.hasAnalysis(Analysis.INFO_RH_BUILD_HUMMINGBIRD.getKey()),
+                Analysis.INFO_RH_BUILD_HUMMINGBIRD + " analysis not identified.");
+        assertEquals(JavaVendor.RED_HAT, fel.getJavaVendor(), "JDK vendor not correct.");
+    }
+
+    @Test
     void testInternalError() {
         File testFile = new File(Constants.TEST_DATA_DIR + "dataset3.txt");
         Manager manager = new Manager();
@@ -990,8 +1034,8 @@ class TestFatalErrorLog {
         VmInfo vmInfoEvent = new VmInfo(vmInfo);
         fel.setVmInfo(vmInfoEvent);
         fel.doAnalysis();
-        assertEquals(Os.LINUX, fel.getOs(), "OS not correct.");
-        assertEquals(OsVersion.RHEL8, fel.getOsVersion(), "OS version not correct.");
+        assertEquals(Os.LINUX, fel.getOsTypeUserspace(), "OS not correct.");
+        assertEquals(OsVersion.RHEL8, fel.getOsVersionUserspace(), "OS version not correct.");
         assertTrue(fel.isRhBuildString(), "RH build string not identified.");
         assertTrue(fel.hasAnalysis(Analysis.INFO_RH_BUILD_RPM_INSTALL.getKey()),
                 Analysis.INFO_RH_BUILD_RPM_INSTALL + " analysis not identified.");
@@ -1018,11 +1062,11 @@ class TestFatalErrorLog {
         String os = "OS: Linux";
         OsInfo osEvent = new OsInfo(os);
         fel.getOsInfos().add(osEvent);
-        String uname = "uname:Linux 3.10.0-514.6.1.el7.x86_64 #1 SMP Sat Dec 10 11:15:38 EST 2016 x86_6";
+        String uname = "uname:Linux 3.10.0-514.6.1.el7.x86_64 #1 SMP Sat Dec 10 11:15:38 EST 2016 x86_64";
         Uname unameEvent = new Uname(uname);
         fel.setUname(unameEvent);
-        assertEquals("Linux", fel.getOsString(), "OS string not correct.");
-        assertEquals(OsVersion.RHEL7, fel.getOsVersion(), "OS version not correct.");
+        assertEquals("Linux", fel.getOsStringUserspace(), "OS string not correct.");
+        assertEquals(OsVersion.RHEL7, fel.getOsVersionKernel(), "OS version not correct.");
     }
 
     @Test
@@ -1031,9 +1075,9 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertTrue(fel.isRhel(), "OS not identified as RHEL.");
+        assertTrue(fel.isOsUserspaceRhel(), "OS not identified as RHEL.");
         assertTrue(fel.isRhRpmMatch(), "Red Hat rpm match not identified.");
-        assertEquals(OsVersion.RHEL6, fel.getOsVersion(), "OS version not correct.");
+        assertEquals(OsVersion.RHEL6, fel.getOsVersionKernel(), "OS version not correct.");
         assertTrue(fel.hasAnalysis(Analysis.WARN_RHEL6.getKey()), Analysis.WARN_RHEL6 + " analysis not identified.");
         assertEquals(1, fel.getNativeLibraries().size(), "Native library count not correct.");
         assertEquals(0, fel.getNativeLibrariesUnknown().size(), "Native library unknown count not correct.");
@@ -1098,8 +1142,8 @@ class TestFatalErrorLog {
         VmInfo vmInfoEvent = new VmInfo(vmInfo);
         fel.setVmInfo(vmInfoEvent);
         fel.doAnalysis();
-        assertEquals(Os.LINUX, fel.getOs(), "OS not correct.");
-        assertEquals(OsVersion.RHEL7, fel.getOsVersion(), "OS version not correct.");
+        assertEquals(Os.LINUX, fel.getOsTypeUserspace(), "OS not correct.");
+        assertEquals(OsVersion.RHEL7, fel.getOsVersionUserspace(), "OS version not correct.");
         assertTrue(fel.isRhRpmDerivative(), "Red Hat rpm not identified.");
         assertFalse(fel.hasAnalysis(Analysis.INFO_RH_BUILD_RPM_INSTALL.getKey()),
                 Analysis.INFO_RH_BUILD_RPM_INSTALL + " analysis incorrectly identified.");
@@ -1202,8 +1246,8 @@ class TestFatalErrorLog {
         Uname unameEvent = new Uname(uname);
         fel.setUname(unameEvent);
         fel.doAnalysis();
-        assertEquals(OsVersion.RHEL7, fel.getOsVersion(), "OS version not correct.");
-        assertEquals(Arch.X86_64, fel.getArchOs(), "Arch not correct.");
+        assertEquals(OsVersion.RHEL7, fel.getOsVersionKernel(), "OS version not correct.");
+        assertEquals(Arch.X86_64, fel.getArchKernel(), "Arch not correct.");
         assertEquals("/usr/lib/jvm/java-1.8.0-openjdk-1.8.0.312.b07-1.el7_9.x86_64", fel.getJavaHome(),
                 "JAVA_HOME not correct.");
         assertEquals(JavaSpecification.JDK8, fel.getJavaSpecification(), "Java specification not correct.");
@@ -1463,8 +1507,9 @@ class TestFatalErrorLog {
         String os2 = " Windows 10 , 64 bit Build 19041 (10.0.19041.3155)";
         OsInfo osEvent2 = new OsInfo(os2);
         fel.getOsInfos().add(osEvent2);
-        assertEquals("Windows 10 , 64 bit Build 19041 (10.0.19041.3155)", fel.getOsString(), "OS string not correct.");
-        assertEquals(OsVersion.WINDOWS10, fel.getOsVersion(), "OS version not correct.");
+        assertEquals("Windows 10 , 64 bit Build 19041 (10.0.19041.3155)", fel.getOsStringUserspace(),
+                "OS string not correct.");
+        assertEquals(OsVersion.WINDOWS10, fel.getOsVersionUserspace(), "OS version not correct.");
     }
 
     @Test
@@ -1491,8 +1536,8 @@ class TestFatalErrorLog {
         fel.setVmInfo(vmInfoEvent);
         fel.doAnalysis();
         assertEquals("java-1.8.0-openjdk-1.8.0.322.b06-1.el7_9.i386", fel.getRhRpmName(), "Rpm name not correct.");
-        assertEquals(Arch.X86_64, fel.getArchOs(), "OS arch not correct.");
-        assertEquals(Arch.X86, fel.getArchJdk(), "JDK arch not correct.");
+        assertEquals(Arch.X86_64, fel.getArchKernel(), "OS arch not correct.");
+        assertEquals(Arch.X86, fel.getArchUserspace(), "JDK arch not correct.");
         assertTrue(fel.isRhBuildString(), "RH build string not identified.");
         assertTrue(fel.isRhVersion(), "RH build version not identified.");
         // 32-bit rpms are not tracked
@@ -1515,7 +1560,7 @@ class TestFatalErrorLog {
         String os2 = "Fedora release 44 (Forty Four)";
         OsInfo osEvent2 = new OsInfo(os2);
         fel.getOsInfos().add(osEvent2);
-        assertEquals(Os.LINUX, fel.getOs(), "OS not correct.");
+        assertEquals(Os.LINUX, fel.getOsTypeUserspace(), "OS not correct.");
     }
 
     @Test
@@ -1524,8 +1569,8 @@ class TestFatalErrorLog {
         String os = "OS:Linux";
         OsInfo osEvent = new OsInfo(os);
         fel.getOsInfos().add(osEvent);
-        assertEquals(Os.LINUX, fel.getOs(), "OS not correct.");
-        assertEquals(OsVersion.UNIDENTIFIED, fel.getOsVersion(), "OS version not correct.");
+        assertEquals(Os.LINUX, fel.getOsTypeUserspace(), "OS not correct.");
+        assertEquals(OsVersion.UNIDENTIFIED, fel.getOsVersionUserspace(), "OS version not correct.");
     }
 
     @Test
@@ -1548,8 +1593,8 @@ class TestFatalErrorLog {
         String os = "OS:Red Hat Enterprise Linux Server release 7.8 (Maipo)";
         OsInfo osEvent = new OsInfo(os);
         fel.getOsInfos().add(osEvent);
-        assertEquals(Os.LINUX, fel.getOs(), "OS not correct.");
-        assertEquals(OsVersion.RHEL7, fel.getOsVersion(), "OS version not correct.");
+        assertEquals(Os.LINUX, fel.getOsTypeUserspace(), "OS not correct.");
+        assertEquals(OsVersion.RHEL7, fel.getOsVersionUserspace(), "OS version not correct.");
     }
 
     @Test
@@ -1620,8 +1665,8 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertEquals(OsVersion.RHEL10, fel.getOsVersion(), "OS version not correct.");
-        assertEquals(Arch.X86_64, fel.getArchOs(), "Arch not correct.");
+        assertEquals(OsVersion.RHEL10, fel.getOsVersionKernel(), "OS version not correct.");
+        assertEquals(Arch.X86_64, fel.getArchKernel(), "Arch not correct.");
         assertEquals(21, fel.getJavaVersionMajor(), "Java major version not correct.");
         assertEquals(9, fel.getJavaVersionMinor(), "Java minor version not correct.");
         assertEquals(JavaVendor.RED_HAT, fel.getJavaVendor(), "Java vendor not correct.");
@@ -1639,8 +1684,8 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertEquals(OsVersion.RHEL10, fel.getOsVersion(), "OS version not correct.");
-        assertEquals(Arch.X86_64, fel.getArchOs(), "Arch not correct.");
+        assertEquals(OsVersion.RHEL10, fel.getOsVersionKernel(), "OS version not correct.");
+        assertEquals(Arch.X86_64, fel.getArchKernel(), "Arch not correct.");
         assertEquals(25, fel.getJavaVersionMajor(), "Java major version not correct.");
         assertEquals(1, fel.getJavaVersionMinor(), "Java minor version not correct.");
         assertEquals(JavaVendor.RED_HAT, fel.getJavaVendor(), "Java vendor not correct.");
@@ -1659,7 +1704,7 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertTrue(fel.isRhel(), "OS not identified as RHEL.");
+        assertTrue(fel.isOsUserspaceRhel(), "OS not identified as RHEL.");
         assertFalse(fel.hasAnalysis(Analysis.WARN_DEBUG_SYMBOLS.getKey()),
                 Analysis.WARN_DEBUG_SYMBOLS + " analysis incorrectly identified.");
         assertTrue(fel.hasAnalysis(Analysis.INFO_RH_BUILD_RPM_INSTALL.getKey()),
@@ -1676,7 +1721,7 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertTrue(fel.isRhel(), "OS not identified as RHEL.");
+        assertTrue(fel.isOsUserspaceRhel(), "OS not identified as RHEL.");
         assertFalse(fel.hasAnalysis(Analysis.WARN_DEBUG_SYMBOLS.getKey()),
                 Analysis.WARN_DEBUG_SYMBOLS + " analysis incorrectly identified.");
         assertTrue(fel.hasAnalysis(Analysis.INFO_RH_BUILD_RPM_INSTALL.getKey()),
@@ -1693,7 +1738,7 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertTrue(fel.isRhel(), "OS not identified as RHEL.");
+        assertTrue(fel.isOsUserspaceRhel(), "OS not identified as RHEL.");
         assertFalse(fel.hasAnalysis(Analysis.WARN_DEBUG_SYMBOLS.getKey()),
                 Analysis.WARN_DEBUG_SYMBOLS + " analysis incorrectly identified.");
         assertTrue(fel.hasAnalysis(Analysis.INFO_RH_BUILD_RPM_INSTALL.getKey()),
@@ -1710,14 +1755,15 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertEquals("Red Hat Enterprise Linux release 8.5 (Ootpa)", fel.getOsString(), "OS string not correct.");
-        assertEquals(OsVendor.REDHAT, fel.getOsVendor(), "OS vendor not correct.");
-        assertEquals(OsVersion.RHEL8, fel.getOsVersion(), "OS version not correct.");
+        assertEquals("Red Hat Enterprise Linux release 8.5 (Ootpa)", fel.getOsStringUserspace(),
+                "OS string not correct.");
+        assertEquals(OsVendor.REDHAT, fel.getOsUserspaceVendor(), "OS vendor not correct.");
+        assertEquals(OsVersion.RHEL8, fel.getOsVersionKernel(), "OS version not correct.");
         assertTrue(fel.isJdkLts(), "LTS release not identified.");
         assertTrue(fel.isRhRpmDerivative(), "Red Hat rpm not identified.");
         assertTrue(fel.isRhRpmMatch(), "Red Hat rpm match not identified.");
-        assertTrue(fel.isRhel(), "RHEL not identified.");
-        assertFalse(fel.isWindows(), "Windows incorrectly identified.");
+        assertTrue(fel.isOsUserspaceRhel(), "RHEL not identified.");
+        assertFalse(fel.isOsUserspaceWindows(), "Windows incorrectly identified.");
         assertEquals(254790, fel.getThreadsMaxLimit(), "threads-max not correct.");
         assertEquals(4194304, fel.getPidMaxLimit(), "pid_max not correct.");
         assertEquals(65530, fel.getMaxMapCountLimit(), "max_map_count not correct.");
@@ -1733,7 +1779,7 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertEquals(Arch.PPC64LE, fel.getArchOs(), "Arch not correct.");
+        assertEquals(Arch.PPC64LE, fel.getArchKernel(), "Arch not correct.");
         assertEquals(JavaVendor.UNIDENTIFIED, fel.getJavaVendor(), "Java vendor not correct.");
         assertEquals(Application.TOMCAT, fel.getApplication(), "Application not correct.");
         assertEquals(1, fel.getNativeLibraries().size(), "Native library count not correct.");
@@ -1860,7 +1906,7 @@ class TestFatalErrorLog {
         String os = "OS:Red Hat Enterprise Linux release 9.0 (Plow)";
         OsInfo osEvent = new OsInfo(os);
         fel.getOsInfos().add(osEvent);
-        assertEquals(OsVersion.RHEL9, fel.getOsVersion(), "OS version not correct.");
+        assertEquals(OsVersion.RHEL9, fel.getOsVersionUserspace(), "OS version not correct.");
     }
 
     @Test
@@ -1946,8 +1992,8 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertTrue(fel.isWindows(), "OS not identified as Windows.");
-        assertEquals(Arch.X86_64, fel.getArchOs(), "Arch not correct.");
+        assertTrue(fel.isOsUserspaceWindows(), "OS not identified as Windows.");
+        assertEquals(Arch.X86_64, fel.getArchUserspace(), "Arch not correct.");
         assertTrue(fel.hasAnalysis(Analysis.INFO_RH_BUILD_WINDOWS_ZIP.getKey()),
                 Analysis.INFO_RH_BUILD_WINDOWS_ZIP + " analysis not identified.");
     }
@@ -1974,8 +2020,8 @@ class TestFatalErrorLog {
         VmInfo vmInfoEvent = new VmInfo(vmInfo);
         fel.setVmInfo(vmInfoEvent);
         fel.doAnalysis();
-        assertTrue(fel.isWindows(), "Windows not identified.");
-        assertEquals(Arch.X86_64, fel.getArchOs(), "Arch not correct.");
+        assertTrue(fel.isOsUserspaceWindows(), "Windows not identified.");
+        assertEquals(Arch.X86_64, fel.getArchUserspace(), "Arch not correct.");
         assertEquals("17.0.11+9-LTS", fel.getJdkReleaseString(), "JDK release not correct.");
         assertEquals(JavaSpecification.JDK17, fel.getJavaSpecification(), "Java specification not correct.");
         assertEquals(KrashUtil.getDate("Apr 10 2024 18:27:01"), fel.getJdkBuildDate(), "Build date not correct.");
@@ -2011,8 +2057,8 @@ class TestFatalErrorLog {
         assertEquals(Application.JBOSS_EAP7, fel.getApplication(), "Application not correct.");
         assertEquals(16, fel.getCpusLogical(), "CPU cores not correct.");
         assertEquals("at safepoint (normal execution)", fel.getLiteral(), "State not correct.");
-        assertTrue(fel.hasAnalysis(Analysis.INFO_SWAP_DISABLED.getKey()),
-                Analysis.INFO_SWAP_DISABLED + " analysis not identified.");
+        assertTrue(fel.hasAnalysis(Analysis.INFO_SWAP_DISABLED_CONTAINER.getKey()),
+                Analysis.INFO_SWAP_DISABLED_CONTAINER + " analysis not identified.");
         assertTrue(fel.hasAnalysis(Analysis.ERROR_JDK8_SHENANDOAH_ROOT_UPDATER.getKey()),
                 Analysis.ERROR_JDK8_SHENANDOAH_ROOT_UPDATER + " analysis not identified.");
         assertEquals(1, fel.getNativeLibraries().size(), "Native library count not correct.");
@@ -2050,7 +2096,7 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertEquals(Arch.SPARC, fel.getArchOs(), "Arch not correct.");
+        assertEquals(Arch.SPARC, fel.getArchKernel(), "Arch not correct.");
         assertEquals("1.8.0_251-b08", fel.getJdkReleaseString(), "JDK release not correct.");
         // No vm_info, so not possible to determine vendor
         assertEquals(JavaVendor.UNIDENTIFIED, fel.getJavaVendor(), "Java vendor not correct.");
@@ -2068,6 +2114,16 @@ class TestFatalErrorLog {
         fel.getVmArguments().add(event);
         assertEquals(Application.SPRING_BOOT, fel.getApplication(),
                 Application.SPRING_BOOT + " application not identified.");
+    }
+
+    @Test
+    void testSwapDisabled() {
+        FatalErrorLog fel = new FatalErrorLog();
+        Memory memory = new Memory("Memory: 4k page, physical 4194304k(3030452k free), swap 0k(0k free)");
+        fel.getMemories().add(memory);
+        fel.doAnalysis();
+        assertTrue(fel.hasAnalysis(Analysis.INFO_SWAP_DISABLED.getKey()),
+                Analysis.INFO_SWAP_DISABLED + " analysis not identified.");
     }
 
     @Test
@@ -2181,7 +2237,8 @@ class TestFatalErrorLog {
         String uname = "uname:Linux 3.10.0-870.el7.CSB.input.5.x86_64 #1 SMP Mon Apr 16 16:59:47 UTC 2018 x86_64";
         Uname unameEvent = new Uname(uname);
         fel.setUname(unameEvent);
-        assertEquals(OsVersion.RHEL9, fel.getOsVersion(), "OS version not correct.");
+        assertEquals(OsVersion.RHEL7, fel.getOsVersionKernel(), "OS version kernel not correct.");
+        assertEquals(OsVersion.RHEL9, fel.getOsVersionUserspace(), "OS version userspace not correct.");
     }
 
     @Test
@@ -2416,12 +2473,12 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertTrue(fel.isWindows(), "OS not identified as Windows.");
+        assertTrue(fel.isOsUserspaceWindows(), "OS not identified as Windows.");
         assertTrue(fel.hasAnalysis(Analysis.WARN_DEBUG_SYMBOLS.getKey()),
                 Analysis.WARN_DEBUG_SYMBOLS + " analysis not identified.");
         assertFalse(fel.hasAnalysis(Analysis.INFO_RH_BUILD_WINDOWS_ZIP.getKey()),
                 Analysis.INFO_RH_BUILD_WINDOWS_ZIP + " analysis incorrectly identified.");
-        assertEquals(Arch.X86_64, fel.getArchOs(), "Arch not correct.");
+        assertEquals(Arch.X86_64, fel.getArchUserspace(), "Arch not correct.");
         assertEquals("1.8.0_25-b18", fel.getJdkReleaseString(), "JDK release not correct.");
         assertEquals(JavaVendor.ORACLE, fel.getJavaVendor(), "Java vendor not correct.");
         assertEquals(1, fel.getNativeLibraries().size(), "Native library count not correct.");
@@ -2450,12 +2507,12 @@ class TestFatalErrorLog {
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
-        assertTrue(fel.isWindows(), "OS not identified as Windows.");
+        assertTrue(fel.isOsUserspaceWindows(), "OS not identified as Windows.");
         assertTrue(fel.hasAnalysis(Analysis.WARN_DEBUG_SYMBOLS.getKey()),
                 Analysis.WARN_DEBUG_SYMBOLS + " analysis not identified.");
         assertTrue(fel.hasAnalysis(Analysis.INFO_RH_BUILD_WINDOWS_ZIP.getKey()),
                 Analysis.INFO_RH_BUILD_WINDOWS_ZIP + " analysis not identified.");
-        assertEquals(Arch.X86_64, fel.getArchOs(), "Arch not correct.");
+        assertEquals(Arch.X86_64, fel.getArchUserspace(), "Arch not correct.");
         assertEquals("11.0.7+10-LTS", fel.getJdkReleaseString(), "JDK release not correct.");
         assertEquals(JavaVendor.RED_HAT, fel.getJavaVendor(), "Java vendor not correct.");
         assertEquals(1, fel.getNativeLibraries().size(), "Native library count not correct.");

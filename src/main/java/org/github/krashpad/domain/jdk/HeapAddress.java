@@ -47,7 +47,7 @@ public class HeapAddress implements LogEvent {
     /**
      * Regular expression defining the logging.
      */
-    private static final String REGEX = "^([h|H]eap address: " + JdkRegEx.ADDRESS + ", size: (\\d{1,}) MB|"
+    public static final String REGEX = "^([h|H]eap address: " + JdkRegEx.ADDRESS + ", size: (\\d{1,}) MB|"
             + "\\[error occurred during error reporting \\(printing compressed oops mode[\\)]{0,1}, id 0x).*$";
 
     /**

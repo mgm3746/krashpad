@@ -514,9 +514,8 @@ public class FatalErrorLog {
             JvmContext context = new JvmContext(opts, getJavaVersionMajor(), getJavaVersionMinor());
             context.setGarbageCollectors(getGarbageCollectorsFromEvents());
             context.setContainer(isContainer());
-            context.setOs(getOs());
+            context.setOs(getOsTypeUserspace());
             context.setBit(getBit());
-            context.setContainer(isContainer());
             context.setMemory(getMemoryTotal());
             jvmOptions = new JvmOptions(context);
             jvmOptions.doAnalysis();
@@ -546,7 +545,11 @@ public class FatalErrorLog {
         }
         // Check for swap disabled
         if (getSwapTotal() == 0) {
-            analysis.add(Analysis.INFO_SWAP_DISABLED);
+            if (isContainer()) {
+                analysis.add(Analysis.INFO_SWAP_DISABLED_CONTAINER);
+            } else {
+                analysis.add(Analysis.INFO_SWAP_DISABLED);
+            }
             // Check if collector is appropriate for no-swap (e.g. container) use cases
             if (getGarbageCollectors().contains(GarbageCollector.G1) && getSwapTotal() == 0) {
                 analysis.add(Analysis.WARN_SWAP_DISABLED_G1);
@@ -656,8 +659,8 @@ public class FatalErrorLog {
         }
         // Identify vendor/build
         if (isRhBuildOpenJdk()) {
-            if (getOs() == Os.LINUX) {
-                if (getOsVendor() == OsVendor.CENTOS) {
+            if (getOsTypeUserspace() == Os.LINUX) {
+                if (getOsUserspaceVendor() == OsVendor.CENTOS) {
                     // CentOs redistributes RH build of OpenJDK
                     analysis.add(0, Analysis.INFO_RH_BUILD_CENTOS);
                 } else if (isRhRpmMatch()) {
@@ -670,7 +673,7 @@ public class FatalErrorLog {
                     analysis.add(0, Analysis.INFO_RH_BUILD_LINUX_ZIP_OR_RPM_BASED);
                 }
                 // Check for RHEL6
-                if (getOsVersion() == OsVersion.RHEL6) {
+                if (getOsVersionUserspace() == OsVersion.RHEL6) {
                     analysis.add(Analysis.WARN_RHEL6);
                 }
                 // Check for unnecessary use of -XX:+UnlockExperimentalVMOptions with Shenandoah on RH build.
@@ -680,9 +683,11 @@ public class FatalErrorLog {
                         analysis.add(Analysis.INFO_RH_OPT_EXPERIMENTAL_SHENANDOAH);
                     }
                 }
-            } else if (isWindows()) {
+            } else if (isOsUserspaceWindows()) {
                 analysis.add(0, Analysis.INFO_RH_BUILD_WINDOWS_ZIP);
             }
+        } else if (isOsUserspaceHummingbird()) {
+            analysis.add(0, Analysis.INFO_RH_BUILD_HUMMINGBIRD);
         } else if (getJavaVendor() == JavaVendor.UNIDENTIFIED) {
             if (getJdkReleaseString() != org.github.krashpad.util.Constants.PROPERTY_UNKNOWN) {
                 if (!isRhVersion() || (isRhVersion() && getJdkBuiltBy() != BuiltBy.UNKNOWN && !isRhBuildString()
@@ -810,7 +815,7 @@ public class FatalErrorLog {
                         }
                     } else {
                         // Resource limit
-                        if (Os.WINDOWS == getOs()) {
+                        if (Os.WINDOWS == getOsTypeUserspace()) {
                             if (getSwapFree() == 0) {
                                 analysis.add(Analysis.ERROR_OOME_WLIMIT_PAGE_FILE_STARTUP);
                                 // Don't double report
@@ -842,19 +847,21 @@ public class FatalErrorLog {
                         analysis.add(Analysis.ERROR_OOME_THREAD_LEAK);
                     }
                 } else {
-                    if (Os.LINUX == getOs() && getFailedMemoryAllocation() > 0 && getOsCommitLimitAvailable() > 0
+                    if (Os.LINUX == getOsTypeUserspace() && getFailedMemoryAllocation() > 0
+                            && getOsCommitLimitAvailable() > 0
                             && getFailedMemoryAllocation() > getOsCommitLimitAvailable() && !isOvercommitDisabled()) {
                         // Allocation > available commit limit
                         analysis.add(Analysis.ERROR_OOME_OVERCOMMIT_RLIMIT);
-                    } else if (Os.LINUX == getOs() && getFailedMemoryAllocation() > 0 && getOsCommitLimitAvailable() > 0
+                    } else if (Os.LINUX == getOsTypeUserspace() && getFailedMemoryAllocation() > 0
+                            && getOsCommitLimitAvailable() > 0
                             && getFailedMemoryAllocation() > (getOsCommitLimitAvailable()
                                     - JdkUtil.convertSize(Long.parseLong("136"), 'M', 'B'))
                             && isOvercommitDisabled()) {
                         // Allocation > (available commit limit - user_reserve_kbytes [assume worse case 128M] -
                         // admin_reserve_kbytes [assume worse case 8M])
                         analysis.add(Analysis.ERROR_OOME_OVERCOMMIT_RLIMIT);
-                    } else if (getFailedMemoryAllocation() > 0 && ((Os.LINUX == getOs() && getOsMemoryAvailable() >= 0
-                            && getFailedMemoryAllocation() > getOsMemoryAvailable())
+                    } else if (getFailedMemoryAllocation() > 0 && ((Os.LINUX == getOsTypeUserspace()
+                            && getOsMemoryAvailable() >= 0 && getFailedMemoryAllocation() > getOsMemoryAvailable())
                             || (getMemoryFree() >= 0 || getSwapFree() >= 0)
                                     && getFailedMemoryAllocation() >= (Math.max(getMemoryFree(), 0)
                                             + Math.max(getSwapFree(), 0)))) {
@@ -884,7 +891,7 @@ public class FatalErrorLog {
                                             .calcPercent(getJvmMemoryTotalCommitted(), getMemoryTotal()) < 50))) {
                         // Likely a limit if: (1) allocation < available physical memory. (2) JVM memory < 1/2 total
                         // memory.
-                        if (Os.WINDOWS == getOs()) {
+                        if (Os.WINDOWS == getOsTypeUserspace()) {
                             if (getSwapFree() == 0) {
                                 analysis.add(Analysis.ERROR_OOME_WLIMIT_PAGE_FILE);
                                 // Don't double report
@@ -950,7 +957,7 @@ public class FatalErrorLog {
             analysis.add(Analysis.ERROR_JDK8_JFR_CLASS_TRANSFORMED);
         } else if (isKvmEnvironment() && getHost() != null && getHost().getLogEntry() != null
                 && getHost().getLogEntry().matches("^Host: Intel Xeon Processor \\(Icelake\\), .*")
-                && hasCpuCapability("avx512f.+") && getOs() == Os.WINDOWS && getJavaVersionMajor() == 17
+                && hasCpuCapability("avx512f.+") && getOsTypeUserspace() == Os.WINDOWS && getJavaVersionMajor() == 17
                 && getJavaVersionMinor() < 20) {
             analysis.add(Analysis.ERROR_CODE_BUFFER);
         } else if (getStackFrameTop() != null && !isMemoryAllocationFail()
@@ -992,7 +999,7 @@ public class FatalErrorLog {
             analysis.add(Analysis.INFO_SIGCODE_BUS_ADRALN);
             break;
         case BUS_ADRERR:
-            if (getOs() == Os.LINUX) {
+            if (getOsTypeUserspace() == Os.LINUX) {
                 analysis.add(Analysis.INFO_SIGCODE_BUS_ADDERR_LINUX);
             } else {
                 analysis.add(Analysis.INFO_SIGCODE_BUS_ADDERR);
@@ -1100,7 +1107,7 @@ public class FatalErrorLog {
             analysis.add(Analysis.INFO_TRUNCATED);
         }
         // Storage analysis
-        if (getOs() == Os.LINUX && !dynamicLibraries.isEmpty()) {
+        if (getOsTypeUserspace() == Os.LINUX && !dynamicLibraries.isEmpty()) {
             switch (getStorageDevice()) {
             case AWS_BLOCK_STORAGE:
                 analysis.add(Analysis.INFO_STORAGE_AWS);
@@ -1176,7 +1183,8 @@ public class FatalErrorLog {
             analysis.add(Analysis.ERROR_FREETYPE_FONT_SCALER_GET_GLYPH_IMAGE_NATIVE);
         }
         // Check for JDK8 Deflator contention
-        if ((getArchOs().equals(Arch.PPC64) || getArchOs().equals(Arch.PPC64LE)) && getStackFrameTop() != null
+        if ((getArchUserspace().equals(Arch.PPC64) || getArchUserspace().equals(Arch.PPC64LE))
+                && getStackFrameTop() != null
                 && getStackFrameTop().matches("^V.+JavaThread::pd_get_top_frame_for_profiling.+$")) {
             analysis.add(Analysis.ERROR_JFR_PD_GET_TOP_FRAME);
         }
@@ -1227,10 +1235,10 @@ public class FatalErrorLog {
             analysis.add(Analysis.WARN_MMAP_DELETED);
         }
         // Check for RHEL/JDK rpm version mismatch
-        if (isRhRpmMatch() && getRhelVersion() != null && getJdkRhelVersion() != null) {
-            if ((getJdkRhelVersion().indexOf('.') != -1 && !getRhelVersion().matches(getJdkRhelVersion()))
+        if (isRhRpmMatch() && getRhelVersionUserspace() != null && getJdkRhelVersion() != null) {
+            if ((getJdkRhelVersion().indexOf('.') != -1 && !getRhelVersionUserspace().matches(getJdkRhelVersion()))
                     || (getJdkRhelVersion().indexOf('.') == -1
-                            && !getRhelVersion().startsWith((getJdkRhelVersion())))) {
+                            && !getRhelVersionUserspace().startsWith((getJdkRhelVersion())))) {
                 analysis.add(0, Analysis.WARN_RHEL_JDK_RPM_MISMATCH);
                 if (analysis.contains(Analysis.WARN_JDK_NOT_LATEST)) {
                     analysis.remove(Analysis.WARN_JDK_NOT_LATEST);
@@ -1501,7 +1509,7 @@ public class FatalErrorLog {
             }
         }
         // RHEL9 + JDK8
-        if (getOsVersion() == OsVersion.RHEL9 && getJavaSpecification() == JavaSpecification.JDK8) {
+        if (getOsVersionUserspace() == OsVersion.RHEL9 && getJavaSpecification() == JavaSpecification.JDK8) {
             analysis.add(Analysis.INFO_RHEL9_JDK8);
         }
         // Crash in 3rd party or unknown library
@@ -1697,15 +1705,16 @@ public class FatalErrorLog {
         }
         // RHEL7 ELS
         if (getCrashDate() != null && getCrashDate().compareTo(KrashUtil.RHEL7_ELS_START) >= 0
-                && getOsVersion() == OsVersion.RHEL7 && getRhelVersion() != null && !getRhelVersion().equals("7.9")) {
+                && getOsVersionUserspace() == OsVersion.RHEL7 && getRhelVersionUserspace() != null
+                && !getRhelVersionUserspace().equals("7.9")) {
             analysis.add(Analysis.WARN_RHEL7_ELS_UNSUPPORTED_VERSION);
         }
         // Windows small page file size
-        if (Os.WINDOWS == getOs() && getSwapTotal() < getMemoryTotal()) {
+        if (Os.WINDOWS == getOsTypeUserspace() && getSwapTotal() < getMemoryTotal()) {
             analysis.add(Analysis.WARN_PAGE_FILE_SMALL);
         }
         // 32-bit JDK
-        if (Arch.X86 == getArchJdk()) {
+        if (Arch.X86 == getArchUserspace()) {
             analysis.add(Analysis.INFO_JDK_32);
         }
         // FIPS mode
@@ -1818,7 +1827,7 @@ public class FatalErrorLog {
             }
         }
         // RHEL7 is only supported on JDK8/11.
-        if (getOsVersion() == OsVersion.RHEL7 && getJavaVersionMajor() > 0
+        if (getOsVersionUserspace() == OsVersion.RHEL7 && getJavaVersionMajor() > 0
                 && !(getJavaVersionMajor() == 8 || getJavaVersionMajor() == 11)) {
             analysis.add(Analysis.ERROR_RHEL7_JDK_VERSION);
 
@@ -2300,7 +2309,7 @@ public class FatalErrorLog {
             } else if (item.getKey().equals(Analysis.WARN_RHEL_JDK_RPM_MISMATCH.toString())) {
                 StringBuffer s = new StringBuffer(item.getValue());
                 s.append("RHEL ");
-                s.append(getRhelVersion());
+                s.append(getRhelVersionUserspace());
                 s.append(" + ");
                 s.append(getRhRpmName());
                 s.append(".");
@@ -2511,9 +2520,20 @@ public class FatalErrorLog {
     }
 
     /**
-     * @return JDK <code>Arch</code>
+     * @return Kernel <code>Arch</code>
      */
-    public Arch getArchJdk() {
+    public Arch getArchKernel() {
+        Arch arch = Arch.UNKNOWN;
+        if (uname != null) {
+            arch = uname.getArch();
+        }
+        return arch;
+    }
+
+    /**
+     * @return Userspace <code>Arch</code>
+     */
+    public Arch getArchUserspace() {
         Arch arch = Arch.UNKNOWN;
         if (vmInfo != null) {
             arch = vmInfo.getArch();
@@ -2537,18 +2557,9 @@ public class FatalErrorLog {
                 }
             }
         }
-        return arch;
-    }
-
-    /**
-     * @return OS <code>Arch</code>
-     */
-    public Arch getArchOs() {
-        Arch arch = Arch.UNKNOWN;
-        if (uname != null) {
-            arch = uname.getArch();
-        } else {
-            arch = getArchJdk();
+        // If undetermined, use kernel
+        if (arch == Arch.UNKNOWN) {
+            arch = getArchKernel();
         }
         return arch;
     }
@@ -2562,7 +2573,7 @@ public class FatalErrorLog {
      */
     public Bit getBit() {
         Bit bit = Bit.UNKNOWN;
-        if (getArchOs() == Arch.X86) {
+        if (getArchUserspace() == Arch.X86) {
             bit = Bit.BIT32;
         }
         return bit;
@@ -3616,7 +3627,7 @@ public class FatalErrorLog {
      */
     public JavaVendor getJavaVendor() {
         JavaVendor vendor = JavaVendor.UNIDENTIFIED;
-        if ((isRhBuildString() || getJdkBuiltBy() == null) && isRhBuildOpenJdk()) {
+        if ((isRhBuildString() || getJdkBuiltBy() == null) && isRhBuildOpenJdk() || isOsUserspaceHummingbird()) {
             vendor = JavaVendor.RED_HAT;
         } else {
             if (vmInfo != null && vmInfo.getBuiltBy() != null) {
@@ -3810,7 +3821,7 @@ public class FatalErrorLog {
             if (getRhRpmName() != null) {
                 Iterator<Entry<String, Release>> iterator;
                 if (getJavaSpecification() == JavaSpecification.JDK8) {
-                    switch (getOsVersion()) {
+                    switch (getOsVersionUserspace()) {
                     case CENTOS6:
                     case RHEL6:
                         iterator = Jdk8.RHEL6_X86_64_RPMS.entrySet().iterator();
@@ -3824,7 +3835,7 @@ public class FatalErrorLog {
                         break;
                     case CENTOS7:
                     case RHEL7:
-                        if (getArchOs() == Arch.X86_64) {
+                        if (getArchUserspace() == Arch.X86_64) {
                             iterator = Jdk8.RHEL7_X86_64_RPMS.entrySet().iterator();
                             while (iterator.hasNext()) {
                                 Entry<String, Release> entry = iterator.next();
@@ -3837,7 +3848,7 @@ public class FatalErrorLog {
                         break;
                     case CENTOS8:
                     case RHEL8:
-                        if (getArchOs() == Arch.X86_64) {
+                        if (getArchUserspace() == Arch.X86_64) {
                             iterator = Jdk8.RHEL8_X86_64_RPMS.entrySet().iterator();
                             while (iterator.hasNext()) {
                                 Entry<String, Release> entry = iterator.next();
@@ -3944,7 +3955,7 @@ public class FatalErrorLog {
             Iterator<Memory> iterator = memories.iterator();
             while (iterator.hasNext()) {
                 Memory event = iterator.next();
-                if (getOs() == Os.WINDOWS && event.getSwapTotal() > 0) {
+                if (getOsTypeUserspace() == Os.WINDOWS && event.getSwapTotal() > 0) {
                     jvmCommitLimit = event.getSwapTotal();
                     break;
                 } else if (event.getPageFileTotal() > 0) {
@@ -3966,7 +3977,7 @@ public class FatalErrorLog {
             while (iterator.hasNext()) {
                 Memory event = iterator.next();
                 if (event.getSwapTotal() >= 0) {
-                    if (getOs() == Os.WINDOWS && getMemoryTotal() >= 0) {
+                    if (getOsTypeUserspace() == Os.WINDOWS && getMemoryTotal() >= 0) {
                         swapTotal = event.getSwapTotal() - getMemoryTotal();
                     } else {
                         swapTotal = event.getSwapTotal();
@@ -4936,36 +4947,6 @@ public class FatalErrorLog {
     }
 
     /**
-     * @return <code>Os</code>
-     */
-    public Os getOs() {
-        Os os = Os.UNIDENTIFIED;
-        String osString = getOsString();
-        if (osString != null) {
-            if (osString.matches(".*(Fedora|Linux).*")) {
-                os = Os.LINUX;
-            } else if (osString.matches("^Windows.+$")) {
-                os = Os.WINDOWS;
-            } else if (osString.matches(".+Solaris.+")) {
-                os = Os.SOLARIS;
-            }
-        } else if (!headers.isEmpty()) {
-            // Check header
-            Iterator<Header> iterator = headers.iterator();
-            while (iterator.hasNext()) {
-                Header he = iterator.next();
-                if (he.isJavaVm()) {
-                    os = he.getOsType();
-                    break;
-                }
-            }
-        } else if (vmInfo != null) {
-            os = vmInfo.getOs();
-        }
-        return os;
-    }
-
-    /**
      * On Windows, the memory the process has asked for that cannot be shared with other processes. A good approximation
      * of the process size.
      * 
@@ -5058,7 +5039,7 @@ public class FatalErrorLog {
      */
     public long getOsCommitLimitUsed() {
         long osCommitLimitUsed = Long.MIN_VALUE;
-        if (Os.LINUX == getOs() && !meminfos.isEmpty()) {
+        if (Os.LINUX == getOsTypeUserspace() && !meminfos.isEmpty()) {
             String regexCommittedAs = "Committed_AS:[ ]{0,}(\\d{1,}) kB";
             Pattern pattern = Pattern.compile(regexCommittedAs);
             Iterator<Meminfo> iterator = meminfos.iterator();
@@ -5130,14 +5111,29 @@ public class FatalErrorLog {
     }
 
     /**
-     * The OS string. For example:
+     * The Kernel (host) OS string. For example:
      * 
      * Red Hat Enterprise Linux Server release 7.7 (Maipo)
      * 
-     * @return OS string, of null if it doesn't exist.
+     * @return Kernel (host) OS string, of null if it doesn't exist.
      */
-    public String getOsString() {
-        String osString = null;
+    public String getOsStringKernel() {
+        String osStringKernel = null;
+        if (uname != null) {
+            osStringKernel = uname.getKernelString();
+        }
+        return osStringKernel;
+    }
+
+    /**
+     * The Userspace (e.g. container) OS string. For example:
+     * 
+     * Red Hat Enterprise Linux Server release 7.7 (Maipo)
+     * 
+     * @return Userpace (e.g. container) OS string, of null if it doesn't exist.
+     */
+    public String getOsStringUserspace() {
+        String osStringUserspace = null;
         if (!osInfos.isEmpty()) {
             Iterator<OsInfo> iterator = osInfos.iterator();
             while (iterator.hasNext()) {
@@ -5146,20 +5142,22 @@ public class FatalErrorLog {
                     Matcher matcher = OsInfo.PATTERN.matcher(event.getLogEntry());
                     if (matcher.find()) {
                         if (matcher.group(2) != null) {
-                            osString = matcher.group(4).trim();
+                            osStringUserspace = matcher.group(4).trim();
                         } else if (iterator.hasNext()) {
                             // OS is on separate line
                             event = iterator.next();
-                            osString = event.getLogEntry().trim();
+                            osStringUserspace = event.getLogEntry().trim();
                         }
                     }
                     break;
                 }
             }
-        } else if (host != null && host.getOsString() != null) {
-            osString = host.getOsString();
         }
-        return osString;
+        // If undetermined, use host
+        if (osStringUserspace == null) {
+            osStringUserspace = getOsStringKernel();
+        }
+        return osStringUserspace;
     }
 
     /**
@@ -5205,10 +5203,40 @@ public class FatalErrorLog {
     }
 
     /**
+     * @return <code>Os</code>
+     */
+    public Os getOsTypeUserspace() {
+        Os osUserspace = Os.UNIDENTIFIED;
+        String osStringUserspace = getOsStringUserspace();
+        if (osStringUserspace != null) {
+            if (osStringUserspace.matches(".*(Fedora|Hummingbird|Linux).*")) {
+                osUserspace = Os.LINUX;
+            } else if (osStringUserspace.matches("^Windows.+$")) {
+                osUserspace = Os.WINDOWS;
+            } else if (osStringUserspace.matches(".+Solaris.+")) {
+                osUserspace = Os.SOLARIS;
+            }
+        } else if (!headers.isEmpty()) {
+            // Check header
+            Iterator<Header> iterator = headers.iterator();
+            while (iterator.hasNext()) {
+                Header he = iterator.next();
+                if (he.isJavaVm()) {
+                    osUserspace = he.getOsType();
+                    break;
+                }
+            }
+        } else if (vmInfo != null) {
+            osUserspace = vmInfo.getOs();
+        }
+        return osUserspace;
+    }
+
+    /**
      * @return <code>OsVendor</code>
      */
-    public OsVendor getOsVendor() {
-        OsVendor osVendor = OsVendor.UNIDENTIFIED;
+    public OsVendor getOsUserspaceVendor() {
+        OsVendor getOsUserspaceVendor = OsVendor.UNIDENTIFIED;
         if (!osInfos.isEmpty()) {
             Iterator<OsInfo> iterator = osInfos.iterator();
             while (iterator.hasNext()) {
@@ -5218,28 +5246,39 @@ public class FatalErrorLog {
                         // OS string on next line
                         event = iterator.next();
                     }
-                    if (event.getLogEntry().matches("^.*Red Hat.+$")) {
-                        osVendor = OsVendor.REDHAT;
+                    if (event.getLogEntry().matches("^.*(Red Hat|Hummingbird).+$")) {
+                        getOsUserspaceVendor = OsVendor.REDHAT;
                     } else if (event.getLogEntry().matches(".*Windows.+$")) {
-                        osVendor = OsVendor.MICROSOFT;
+                        getOsUserspaceVendor = OsVendor.MICROSOFT;
                     } else if (event.getLogEntry().matches("^.+Oracle.+$")) {
-                        osVendor = OsVendor.ORACLE;
+                        getOsUserspaceVendor = OsVendor.ORACLE;
                     } else if (event.getLogEntry().matches("^.*CentOS.+$")) {
-                        osVendor = OsVendor.CENTOS;
+                        getOsUserspaceVendor = OsVendor.CENTOS;
                     }
                     break;
                 }
             }
         }
 
-        return osVendor;
+        return getOsUserspaceVendor;
     }
 
     /**
-     * @return <code>OsVersion</code>
+     * @return The kernel (host) <code>OsVersion</code>.
      */
-    public OsVersion getOsVersion() {
-        OsVersion osVersion = OsVersion.UNIDENTIFIED;
+    public OsVersion getOsVersionKernel() {
+        OsVersion osVersionKernel = OsVersion.UNIDENTIFIED;
+        if (uname != null) {
+            osVersionKernel = uname.getOsVersion();
+        }
+        return osVersionKernel;
+    }
+
+    /**
+     * @return The userspace (e.g. container) <code>OsVersion</code>.
+     */
+    public OsVersion getOsVersionUserspace() {
+        OsVersion osVersionUserspace = OsVersion.UNIDENTIFIED;
         if (!osInfos.isEmpty()) {
             Iterator<OsInfo> iterator = osInfos.iterator();
             while (iterator.hasNext()) {
@@ -5249,34 +5288,38 @@ public class FatalErrorLog {
                         // OS on next line
                         event = iterator.next();
                     }
-                    if (event.getLogEntry().matches("^.*Red Hat Enterprise Linux (Server|Workstation) release 6.+$")) {
-                        osVersion = OsVersion.RHEL6;
+                    if (event.getLogEntry().matches("^.*CentOS Linux release 6.+$")) {
+                        osVersionUserspace = OsVersion.CENTOS6;
+                    } else if (event.getLogEntry().matches("^.*CentOS Linux release 7.+$")) {
+                        osVersionUserspace = OsVersion.CENTOS7;
+                    } else if (event.getLogEntry().matches("^.*CentOS Linux release 8.+$")) {
+                        osVersionUserspace = OsVersion.CENTOS8;
+                    } else if (event.getLogEntry().matches("^.*Hummingbird.+$")) {
+                        osVersionUserspace = OsVersion.HUMMINGBIRD;
+                    } else if (event.getLogEntry()
+                            .matches("^.*Red Hat Enterprise Linux (Server|Workstation) release 6.+$")) {
+                        osVersionUserspace = OsVersion.RHEL6;
                     } else if (event.getLogEntry()
                             .matches("^.*Red Hat Enterprise Linux (Server|Workstation) release 7.+$")) {
-                        osVersion = OsVersion.RHEL7;
+                        osVersionUserspace = OsVersion.RHEL7;
                     } else if (event.getLogEntry().matches("^.*Red Hat Enterprise Linux release 8.+$")) {
-                        osVersion = OsVersion.RHEL8;
+                        osVersionUserspace = OsVersion.RHEL8;
                     } else if (event.getLogEntry().matches("^.*Red Hat Enterprise Linux release 9.+$")) {
-                        osVersion = OsVersion.RHEL9;
+                        osVersionUserspace = OsVersion.RHEL9;
                     } else if (event.getLogEntry().matches("^.*Red Hat Enterprise Linux release 10.+$")) {
-                        osVersion = OsVersion.RHEL10;
+                        osVersionUserspace = OsVersion.RHEL10;
                     } else if (event.getLogEntry().matches("^.*Windows 10.+$")) {
-                        osVersion = OsVersion.WINDOWS10;
-                    } else if (event.getLogEntry().matches("^.*CentOS Linux release 6.+$")) {
-                        osVersion = OsVersion.CENTOS6;
-                    } else if (event.getLogEntry().matches("^.*CentOS Linux release 7.+$")) {
-                        osVersion = OsVersion.CENTOS7;
-                    } else if (event.getLogEntry().matches("^.*CentOS Linux release 8.+$")) {
-                        osVersion = OsVersion.CENTOS8;
+                        osVersionUserspace = OsVersion.WINDOWS10;
                     }
                     break;
                 }
             }
         }
-        if (osVersion == OsVersion.UNIDENTIFIED && uname != null) {
-            osVersion = uname.getOsVersion();
+        // if undetermined, use host.
+        if (osVersionUserspace == OsVersion.UNIDENTIFIED) {
+            osVersionUserspace = getOsVersionKernel();
         }
-        return osVersion;
+        return osVersionUserspace;
     }
 
     public PeriodicNativeTrim getPeriodicNativeTrim() {
@@ -5404,18 +5447,18 @@ public class FatalErrorLog {
     /**
      * @return The RHEL version, or null if unknown.
      */
-    public String getRhelVersion() {
-        String rhelVersion = null;
-        String osString = getOsString();
+    public String getRhelVersionUserspace() {
+        String rhelVersionUserspace = null;
+        String osString = getOsStringUserspace();
         if (osString != null) {
             String regex = "^.*Red Hat Enterprise Linux (Server )?release (\\d\\.\\d{1,2}).*$";
             Pattern pattern = Pattern.compile(regex);
             Matcher matcher = pattern.matcher(osString);
             if (matcher.find()) {
-                rhelVersion = matcher.group(2);
+                rhelVersionUserspace = matcher.group(2);
             }
         }
-        return rhelVersion;
+        return rhelVersionUserspace;
     }
 
     /**
@@ -5455,7 +5498,7 @@ public class FatalErrorLog {
                     rpmName = matcher.group(1);
                 }
             } else if (javaHome.matches(JdkRegEx.RH_RPM_OPENJDK21_JAVA_HOME)
-                    && (getOsVersion() == OsVersion.RHEL8 || getOsVersion() == OsVersion.RHEL9)) {
+                    && (getOsVersionUserspace() == OsVersion.RHEL8 || getOsVersionUserspace() == OsVersion.RHEL9)) {
                 pattern = Pattern.compile(JdkRegEx.RH_RPM_OPENJDK21_JAVA_HOME);
                 matcher = pattern.matcher(javaHome);
                 if (matcher.find()) {
@@ -5634,7 +5677,7 @@ public class FatalErrorLog {
      */
     public Device getStorageDevice() {
         Device device = Device.UNIDENTIFIED;
-        if (getOs() == Os.LINUX && !dynamicLibraries.isEmpty()) {
+        if (getOsTypeUserspace() == Os.LINUX && !dynamicLibraries.isEmpty()) {
             Iterator<DynamicLibrary> iterator = dynamicLibraries.iterator();
             while (iterator.hasNext()) {
                 DynamicLibrary event = iterator.next();
@@ -5657,7 +5700,7 @@ public class FatalErrorLog {
             while (iterator.hasNext()) {
                 Memory event = iterator.next();
                 if (event.getSwapFree() >= 0) {
-                    if (getOs() == Os.WINDOWS && getMemoryFree() >= 0) {
+                    if (getOsTypeUserspace() == Os.WINDOWS && getMemoryFree() >= 0) {
                         // Assume page file becomes full before physical memory?
                         swapFree = Math.max(event.getSwapFree() - getMemoryFree(), 0);
                     } else {
@@ -5692,7 +5735,7 @@ public class FatalErrorLog {
             while (iterator.hasNext()) {
                 Memory event = iterator.next();
                 if (event.getSwapTotal() >= 0) {
-                    if (getOs() == Os.WINDOWS && getMemoryTotal() >= 0) {
+                    if (getOsTypeUserspace() == Os.WINDOWS && getMemoryTotal() >= 0) {
                         swapTotal = event.getSwapTotal() - getMemoryTotal();
                     } else {
                         swapTotal = event.getSwapTotal();
@@ -5783,7 +5826,7 @@ public class FatalErrorLog {
      */
     public long getThreadStackSize() {
         long stackSize;
-        switch (getArchOs()) {
+        switch (getArchUserspace()) {
         case PPC64:
         case PPC64LE:
             stackSize = 2048;
@@ -6359,7 +6402,7 @@ public class FatalErrorLog {
      * Populate JAVA_HOME. It is a directory, so does not include the ending path separator.
      */
     private void hydrateJavaHome() {
-        if (getOs() == Os.LINUX) {
+        if (getOsTypeUserspace() == Os.LINUX) {
             if (!dynamicLibraries.isEmpty()) {
                 String regexJdk8 = "^(.+)jre\\/lib\\/[^\\/]{1,}\\/server\\/libjvm\\.so$";
                 String regexJdk11 = "^(.+)lib\\/server\\/libjvm\\.so$";
@@ -6501,14 +6544,21 @@ public class FatalErrorLog {
     }
 
     /**
-     * @return true if there is evidence the crash happens in a container environment, false otherwise.
+     * @return true if the crash happens in a container environment, false otherwise.
      */
     public boolean isContainer() {
         boolean isContainer = false;
-        if (!containerInfos.isEmpty() && getSwapTotal() == 0) {
+        if (isOsUserspaceHummingbird() || isMemoryLimitedByContainer()) {
             isContainer = true;
         }
         return isContainer;
+    }
+
+    /**
+     * @return true if memory is limited by a container, false otherwise.
+     */
+    public boolean isMemoryLimitedByContainer() {
+        return getOsMemoryTotal() > 0 && getMemoryTotal() > 0 && getOsMemoryTotal() != getMemoryTotal();
     }
 
     /**
@@ -6816,6 +6866,72 @@ public class FatalErrorLog {
     }
 
     /**
+     * @return true if the fatal error log was created on Hummingbird, false otherwise.
+     */
+    public boolean isOsUserspaceHummingbird() {
+        boolean isOsUserspaceHummingbird = false;
+        if (!osInfos.isEmpty()) {
+            Iterator<OsInfo> iterator = osInfos.iterator();
+            while (iterator.hasNext()) {
+                OsInfo event = iterator.next();
+                if (event.isHeader()) {
+                    if (event.getLogEntry().matches("^OS:$")) {
+                        // OS string on next line
+                        event = iterator.next();
+                    }
+                    isOsUserspaceHummingbird = event.getLogEntry().matches("^.*Hummingbird.+$");
+                    break;
+                }
+            }
+        }
+        return isOsUserspaceHummingbird;
+    }
+
+    /**
+     * @return true if the fatal error log was created on RHEL, false otherwise.
+     */
+    public boolean isOsUserspaceRhel() {
+        boolean isOsUserspaceRhel = false;
+        if (!osInfos.isEmpty()) {
+            Iterator<OsInfo> iterator = osInfos.iterator();
+            while (iterator.hasNext()) {
+                OsInfo event = iterator.next();
+                if (event.isHeader()) {
+                    if (event.getLogEntry().matches("^OS:$")) {
+                        // OS string on next line
+                        event = iterator.next();
+                    }
+                    isOsUserspaceRhel = event.getLogEntry().matches("^.*Red Hat Enterprise Linux.+$");
+                    break;
+                }
+            }
+        }
+        return isOsUserspaceRhel;
+    }
+
+    /**
+     * @return true if the fatal error log was created on Windows, false otherwise.
+     */
+    public boolean isOsUserspaceWindows() {
+        boolean isOsUserspaceWindows = false;
+        if (!osInfos.isEmpty()) {
+            Iterator<OsInfo> iterator = osInfos.iterator();
+            while (iterator.hasNext()) {
+                OsInfo event = iterator.next();
+                if (event.isHeader()) {
+                    if (event.getLogEntry().matches("^OS:$") && iterator.hasNext()) {
+                        // OS string on next line
+                        event = iterator.next();
+                    }
+                    isOsUserspaceWindows = event.getLogEntry().matches("^.*Windows.+$");
+                    break;
+                }
+            }
+        }
+        return isOsUserspaceWindows;
+    }
+
+    /**
      * Try to determine if overcommit is disabled ((vm.overcommit_memory=2). This cannot be determined directly because
      * kernel flags are not output to the fatal error log (i.e. there can be false negatives).
      * 
@@ -6886,34 +7002,12 @@ public class FatalErrorLog {
     }
 
     /**
-     * @return true if the fatal error log was created on RHEL, false otherwise.
-     */
-    public boolean isRhel() {
-        boolean isRhel = false;
-        if (!osInfos.isEmpty()) {
-            Iterator<OsInfo> iterator = osInfos.iterator();
-            while (iterator.hasNext()) {
-                OsInfo event = iterator.next();
-                if (event.isHeader()) {
-                    if (event.getLogEntry().matches("^OS:$")) {
-                        // OS string on next line
-                        event = iterator.next();
-                    }
-                    isRhel = event.getLogEntry().matches("^.*Red Hat Enterprise Linux.+$");
-                    break;
-                }
-            }
-        }
-        return isRhel;
-    }
-
-    /**
      * @return true if the JDK that produced the fatal error log matches a Red Hat build of OpenJDK RHEL tarball, false
      *         otherwise.
      */
     public boolean isRhLinuxZipMatch() {
         boolean isRhLinuxZipInstall = false;
-        if (getOs() == Os.LINUX && getArchOs() == Arch.X86_64) {
+        if (getOsTypeUserspace() == Os.LINUX && getArchUserspace() == Arch.X86_64) {
             switch (getJavaSpecification()) {
             case JDK8:
                 isRhLinuxZipInstall = Jdk8.RHEL_ZIPS.containsKey(getJdkReleaseString()) && getJdkBuildDate() != null
@@ -6951,9 +7045,9 @@ public class FatalErrorLog {
         String jdkReleaseString = getJdkReleaseString();
         Iterator<Entry<String, Release>> iterator;
         Date jdkBuildDate = getJdkBuildDate();
-        if (getArchOs() == Arch.X86_64) {
+        if (getArchUserspace() == Arch.X86_64) {
             if (getJavaSpecification() == JavaSpecification.JDK8) {
-                switch (getOsVersion()) {
+                switch (getOsVersionUserspace()) {
                 case CENTOS6:
                 case RHEL6:
                     iterator = Jdk8.RHEL6_X86_64_RPMS.entrySet().iterator();
@@ -6969,7 +7063,7 @@ public class FatalErrorLog {
                     break;
                 case CENTOS7:
                 case RHEL7:
-                    if (getArchOs() == Arch.X86_64) {
+                    if (getArchUserspace() == Arch.X86_64) {
                         iterator = Jdk8.RHEL7_X86_64_RPMS.entrySet().iterator();
                         while (iterator.hasNext()) {
                             Entry<String, Release> entry = iterator.next();
@@ -6985,7 +7079,7 @@ public class FatalErrorLog {
                     break;
                 case CENTOS8:
                 case RHEL8:
-                    if (getArchOs() == Arch.X86_64) {
+                    if (getArchUserspace() == Arch.X86_64) {
                         iterator = Jdk8.RHEL8_X86_64_RPMS.entrySet().iterator();
                         while (iterator.hasNext()) {
                             Entry<String, Release> entry = iterator.next();
@@ -7016,7 +7110,7 @@ public class FatalErrorLog {
                     break;
                 }
             } else if (getJavaSpecification() == JavaSpecification.JDK11) {
-                switch (getOsVersion()) {
+                switch (getOsVersionUserspace()) {
                 case CENTOS7:
                 case RHEL7:
                     iterator = Jdk11.RHEL7_X86_64_RPMS.entrySet().iterator();
@@ -7062,7 +7156,7 @@ public class FatalErrorLog {
                     break;
                 }
             } else if (getJavaSpecification() == JavaSpecification.JDK17) {
-                switch (getOsVersion()) {
+                switch (getOsVersionUserspace()) {
                 case CENTOS8:
                 case RHEL8:
                     iterator = Jdk17.RHEL8_X86_64_RPMS.entrySet().iterator();
@@ -7097,7 +7191,7 @@ public class FatalErrorLog {
                     break;
                 }
             } else if (getJavaSpecification() == JavaSpecification.JDK21) {
-                switch (getOsVersion()) {
+                switch (getOsVersionUserspace()) {
                 case CENTOS8:
                 case RHEL8:
                     iterator = Jdk21.RHEL8_X86_64_RPMS.entrySet().iterator();
@@ -7144,7 +7238,7 @@ public class FatalErrorLog {
                     break;
                 }
             } else if (getJavaSpecification() == JavaSpecification.JDK25) {
-                switch (getOsVersion()) {
+                switch (getOsVersionUserspace()) {
                 case RHEL9:
                     iterator = Jdk25.RHEL9_X86_64_RPMS.entrySet().iterator();
                     while (iterator.hasNext()) {
@@ -7236,17 +7330,17 @@ public class FatalErrorLog {
         boolean isRhRpmMatch = false;
         if (getJdkBuildDate() != null) {
             String key;
-            switch (getOsVersion()) {
+            switch (getOsVersionUserspace()) {
             case CENTOS6:
             case RHEL6:
                 key = getRhRpmName();
-                isRhRpmMatch = getArchJdk() == Arch.X86_64 && Jdk8.RHEL6_X86_64_RPMS.containsKey(key)
+                isRhRpmMatch = getArchUserspace() == Arch.X86_64 && Jdk8.RHEL6_X86_64_RPMS.containsKey(key)
                         && getJdkBuildDate().compareTo(Jdk8.RHEL6_X86_64_RPMS.get(key).getBuildDate()) == 0;
                 break;
             case CENTOS7:
             case RHEL7:
                 key = getRhRpmName();
-                isRhRpmMatch = getArchJdk() == Arch.X86_64 && ((Jdk8.RHEL7_X86_64_RPMS.containsKey(key)
+                isRhRpmMatch = getArchUserspace() == Arch.X86_64 && ((Jdk8.RHEL7_X86_64_RPMS.containsKey(key)
                         && getJdkBuildDate().compareTo(Jdk8.RHEL7_X86_64_RPMS.get(key).getBuildDate()) == 0)
                         || (Jdk11.RHEL7_X86_64_RPMS.containsKey(key)
                                 && getJdkBuildDate().compareTo(Jdk11.RHEL7_X86_64_RPMS.get(key).getBuildDate()) == 0));
@@ -7254,7 +7348,7 @@ public class FatalErrorLog {
             case CENTOS8:
             case RHEL8:
                 key = getRhRpmName();
-                isRhRpmMatch = getArchJdk() == Arch.X86_64 && ((Jdk8.RHEL8_X86_64_RPMS.containsKey(key)
+                isRhRpmMatch = getArchUserspace() == Arch.X86_64 && ((Jdk8.RHEL8_X86_64_RPMS.containsKey(key)
                         && getJdkBuildDate().compareTo(Jdk8.RHEL8_X86_64_RPMS.get(key).getBuildDate()) == 0)
                         || (Jdk11.RHEL8_X86_64_RPMS.containsKey(key)
                                 && getJdkBuildDate().compareTo(Jdk11.RHEL8_X86_64_RPMS.get(key).getBuildDate()) == 0)
@@ -7267,7 +7361,7 @@ public class FatalErrorLog {
             case RHEL9:
                 key = getRhRpmName();
                 String keyJdk25 = getJdkReleaseString();
-                isRhRpmMatch = getArchJdk() == Arch.X86_64 && ((Jdk8.RHEL9_X86_64_RPMS.containsKey(key)
+                isRhRpmMatch = getArchUserspace() == Arch.X86_64 && ((Jdk8.RHEL9_X86_64_RPMS.containsKey(key)
                         && getJdkBuildDate().compareTo(Jdk8.RHEL9_X86_64_RPMS.get(key).getBuildDate()) == 0)
                         || (Jdk11.RHEL9_X86_64_RPMS.containsKey(key)
                                 && getJdkBuildDate().compareTo(Jdk11.RHEL9_X86_64_RPMS.get(key).getBuildDate()) == 0)
@@ -7284,7 +7378,7 @@ public class FatalErrorLog {
                 // RHEL10 installs to a common location, not rpm specific.
                 if (getJavaHome() != null) {
                     key = getJdkReleaseString();
-                    isRhRpmMatch = getArchJdk() == Arch.X86_64
+                    isRhRpmMatch = getArchUserspace() == Arch.X86_64
                             && ((getJavaHome().matches(JdkRegEx.RH_RPM_OPENJDK21_JAVA_HOME)
                                     && Jdk21.RHEL10_X86_64_RPMS.containsKey(key)
                                     && getJdkBuildDate()
@@ -7306,7 +7400,7 @@ public class FatalErrorLog {
      */
     public boolean isRhVersion() {
         boolean isRhVersion = false;
-        if (getOs() == Os.LINUX) {
+        if (getOsTypeUserspace() == Os.LINUX) {
             switch (getJavaSpecification()) {
             case JDK8:
                 isRhVersion = Jdk8.RHEL_ZIPS.containsKey(getJdkReleaseString())
@@ -7343,7 +7437,7 @@ public class FatalErrorLog {
             default:
                 break;
             }
-        } else if (getOs() == Os.WINDOWS) {
+        } else if (getOsTypeUserspace() == Os.WINDOWS) {
             switch (getJavaSpecification()) {
             case JDK8:
                 isRhVersion = Jdk8.WINDOWS_ZIPS.containsKey(getJdkReleaseString());
@@ -7376,7 +7470,7 @@ public class FatalErrorLog {
      */
     public boolean isRhWindowsZipMatch() {
         boolean isRhWindowsZipInstall = false;
-        if (isWindows() && getArchOs() == Arch.X86_64) {
+        if (isOsUserspaceWindows() && getArchUserspace() == Arch.X86_64) {
             switch (getJavaSpecification()) {
             case JDK8:
                 isRhWindowsZipInstall = Jdk8.WINDOWS_ZIPS.containsKey(getJdkReleaseString())
@@ -7434,28 +7528,6 @@ public class FatalErrorLog {
             isVMWareEnvironment = true;
         }
         return isVMWareEnvironment;
-    }
-
-    /**
-     * @return true if the fatal error log was created on Windows, false otherwise.
-     */
-    public boolean isWindows() {
-        boolean isWindows = false;
-        if (!osInfos.isEmpty()) {
-            Iterator<OsInfo> iterator = osInfos.iterator();
-            while (iterator.hasNext()) {
-                OsInfo event = iterator.next();
-                if (event.isHeader()) {
-                    if (event.getLogEntry().matches("^OS:$") && iterator.hasNext()) {
-                        // OS string on next line
-                        event = iterator.next();
-                    }
-                    isWindows = event.getLogEntry().matches("^.*Windows.+$");
-                    break;
-                }
-            }
-        }
-        return isWindows;
     }
 
     /**

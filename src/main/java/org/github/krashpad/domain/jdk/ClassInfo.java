@@ -85,16 +85,36 @@ import org.github.krashpad.util.jdk.JdkUtil.LogEventType;
 public class ClassInfo implements LogEvent, ThrowAwayEvent, HeaderEvent {
 
     /**
+     * <p>
      * Regular expression for the header.
+     * </p>
+     * 
+     * <p>
+     * JDK8/11:
+     * </p>
+     * 
+     * <pre>
+     * Narrow klass base: 0x0000000000000000, Narrow klass shift: 0
+     * </pre>
+     * 
+     * <p>
+     * JDK17+:
+     * </p>
+     * 
+     * <pre>
+     * CDS archive(s) mapped at: [0x00007f156f000000-0x00007f156fbcd000-0x00007f156fbcd000), size 12374016, 
+     * SharedBaseAddress: 0x00007f156f000000, ArchiveRelocationMode: 1.
+     * </pre>
+     * 
      */
-    private static final String _REGEX_HEADER = "CDS archive\\(s\\) (mapped at:.*|not mapped)";
+    public static final String _REGEX_HEADER = "(CDS archive\\(s\\) (mapped at: .+|not mapped)|Narrow klass base: .+)";
 
     /**
      * Regular expression defining the logging.
      */
     private static final String REGEX = "^(" + _REGEX_HEADER
             + "|(Compressed class space (size|mapped at): .*|Encoding Range: .*|Klass (ID Range|Range): .*|"
-            + "Narrow klass base: .*|Narrow klass pointer bits .*|Protection zone: .*|"
+            + "Narrow klass base: .*|Narrow klass pointer bits .*|No protection zone\\.|Protection zone: .*|"
             + "UseCompressedClassPointers .*))$";
 
     /**

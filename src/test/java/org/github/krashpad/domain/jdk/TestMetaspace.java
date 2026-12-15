@@ -305,6 +305,14 @@ class TestMetaspace {
     }
 
     @Test
+    void testUseCompressedClassPointers() {
+        Metaspace priorEvent = new Metaspace(null);
+        String logLine = "UseCompressedClassPointers 1, UseCompactObjectHeaders 0";
+        assertTrue(JdkUtil.identifyEventType(logLine, priorEvent) == JdkUtil.LogEventType.METASPACE,
+                JdkUtil.LogEventType.METASPACE.toString() + " not identified.");
+    }
+
+    @Test
     void testVirtualSpace() {
         Metaspace priorEvent = new Metaspace(null);
         String logLine = "Virtual space:";

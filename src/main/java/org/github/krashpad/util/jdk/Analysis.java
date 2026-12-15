@@ -840,6 +840,11 @@ public enum Analysis {
     INFO_RH_BUILD_CENTOS("info.rh.build.centos"),
 
     /**
+     * Property key for Red Hat build of OpenJDK on Hummingbird.
+     */
+    INFO_RH_BUILD_HUMMINGBIRD("info.rh.build.hummingbird"),
+
+    /**
      * Property key for Red Hat build of OpenJDK Linux zip install.
      */
     INFO_RH_BUILD_LINUX_ZIP("info.rh.build.linux.zip"),
@@ -1009,6 +1014,11 @@ public enum Analysis {
      * Property key for swapping disabled.
      */
     INFO_SWAP_DISABLED("info.swap.disabled"),
+
+    /**
+     * Property key for swapping disabled in a container.
+     */
+    INFO_SWAP_DISABLED_CONTAINER("info.swap.disabled.container"),
 
     /**
      * Property key for 5% &lt; swapping &lt; 20%.

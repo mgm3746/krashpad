@@ -100,6 +100,13 @@ class TestContainerInfo {
     }
 
     @Test
+    void testCpuUsageInMicros() {
+        String logLine = "cpu_usage_in_micros: 199756900";
+        assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.CONTAINER_INFO,
+                JdkUtil.LogEventType.CONTAINER_INFO.toString() + " not identified.");
+    }
+
+    @Test
     void testCurrentNumberOfTasks() {
         String logLine = "current number of tasks: 39";
         assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.CONTAINER_INFO,
@@ -188,6 +195,13 @@ class TestContainerInfo {
         String logLine = "memory_swap_max_limit_in_bytes: unlimited";
         assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.CONTAINER_INFO,
                 JdkUtil.LogEventType.CONTAINER_INFO.toString() + " not identified.");
+    }
+
+    @Test
+    void testMemoryThrottleLimitInBytes() {
+        String logLine = "memory_throttle_limit_in_bytes: unlimited";
+        assertTrue(JdkUtil.parseLogLine(logLine, null) instanceof ContainerInfo,
+                JdkUtil.LogEventType.CONTAINER_INFO.toString() + " not parsed.");
     }
 
     @Test

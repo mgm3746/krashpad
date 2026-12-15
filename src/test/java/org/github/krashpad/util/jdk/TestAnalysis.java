@@ -356,6 +356,12 @@ class TestAnalysis {
     @Test
     void testCloudPerfDataDisk() {
         FatalErrorLog fel = new FatalErrorLog();
+        String os1 = "OS:";
+        OsInfo osEvent1 = new OsInfo(os1);
+        fel.getOsInfos().add(osEvent1);
+        String os2 = "Hummingbird OS release";
+        OsInfo osEvent2 = new OsInfo(os2);
+        fel.getOsInfos().add(osEvent2);
         String jvm_args = "jvm_args: -Xss512 -Xmx2048M";
         VmArguments event = new VmArguments(jvm_args);
         fel.getVmArguments().add(event);
@@ -1096,7 +1102,7 @@ class TestAnalysis {
         VmInfo vmInfoEvent = new VmInfo(vmInfo);
         fel.setVmInfo(vmInfoEvent);
         fel.doAnalysis();
-        assertEquals(Os.WINDOWS, fel.getOs(), "OS not correct.");
+        assertEquals(Os.WINDOWS, fel.getOsTypeUserspace(), "OS not correct.");
         assertTrue(fel.isKvmEnvironment(), "KVM environment not identified.");
         assertEquals(JavaVendor.ORACLE, fel.getJavaVendor(), "Java vendor not correct.");
         assertTrue(fel.hasAnalysis(Analysis.ERROR_CODE_BUFFER.getKey()),
@@ -3772,7 +3778,7 @@ class TestAnalysis {
         OsInfo osEvent = new OsInfo(os);
         fel.getOsInfos().add(osEvent);
         fel.doAnalysis();
-        assertEquals(OsVersion.RHEL9, fel.getOsVersion(), "OS version not correct.");
+        assertEquals(OsVersion.RHEL9, fel.getOsVersionUserspace(), "OS version not correct.");
         assertEquals(JavaSpecification.JDK8, fel.getJavaSpecification(), "Java specification not correct.");
         assertTrue(fel.hasAnalysis(Analysis.INFO_RHEL9_JDK8.getKey()),
                 Analysis.INFO_RHEL9_JDK8 + " analysis not identified.");
@@ -3830,7 +3836,7 @@ class TestAnalysis {
         VmInfo vmInfoEvent = new VmInfo(vmInfo);
         fel.setVmInfo(vmInfoEvent);
         fel.doAnalysis();
-        assertEquals("8.5", fel.getRhelVersion(), "RHEL version not correct.");
+        assertEquals("8.5", fel.getRhelVersionUserspace(), "RHEL version not correct.");
         assertEquals("8.4", fel.getJdkRhelVersion(), "JDK RHEL version not correct.");
         assertTrue(fel.hasAnalysis(Analysis.WARN_RHEL_JDK_RPM_MISMATCH.getKey()),
                 Analysis.WARN_RHEL_JDK_RPM_MISMATCH + " analysis not identified.");
@@ -3854,7 +3860,7 @@ class TestAnalysis {
         VmInfo vmInfoEvent = new VmInfo(vmInfo);
         fel.setVmInfo(vmInfoEvent);
         fel.doAnalysis();
-        assertEquals("8.5", fel.getRhelVersion(), "RHEL version not correct.");
+        assertEquals("8.5", fel.getRhelVersionUserspace(), "RHEL version not correct.");
         assertEquals("8.6", fel.getJdkRhelVersion(), "JDK RHEL version not correct.");
         assertTrue(fel.hasAnalysis(Analysis.WARN_RHEL_JDK_RPM_MISMATCH.getKey()),
                 Analysis.WARN_RHEL_JDK_RPM_MISMATCH + " analysis not identified.");
@@ -3867,7 +3873,7 @@ class TestAnalysis {
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
         assertEquals("java-1.8.0-openjdk-1.8.0.312.b07-2.el8_5.ppc64le", fel.getRhRpmName(), "Rpm name not correct.");
-        assertEquals("8.4", fel.getRhelVersion(), "RHEL version not correct.");
+        assertEquals("8.4", fel.getRhelVersionUserspace(), "RHEL version not correct.");
         assertEquals("8.5", fel.getJdkRhelVersion(), "JDK RHEL version not correct.");
         assertEquals(1, fel.getNativeLibraries().size(), "Native library count not correct.");
         assertEquals(0, fel.getNativeLibrariesUnknown().size(), "Native library unknown count not correct.");
@@ -3888,7 +3894,7 @@ class TestAnalysis {
         VmInfo vmInfoEvent = new VmInfo(vmInfo);
         fel.setVmInfo(vmInfoEvent);
         fel.doAnalysis();
-        assertEquals("7.1", fel.getRhelVersion(), "RHEL version not correct.");
+        assertEquals("7.1", fel.getRhelVersionUserspace(), "RHEL version not correct.");
         assertEquals("7", fel.getJdkRhelVersion(), "JDK RHEL version not correct.");
         assertFalse(fel.hasAnalysis(Analysis.WARN_RHEL_JDK_RPM_MISMATCH.getKey()),
                 Analysis.WARN_RHEL_JDK_RPM_MISMATCH + " analysis incorrectly identified.");
@@ -3909,7 +3915,7 @@ class TestAnalysis {
         VmInfo vmInfoEvent = new VmInfo(vmInfo);
         fel.setVmInfo(vmInfoEvent);
         fel.doAnalysis();
-        assertEquals("7.6", fel.getRhelVersion(), "RHEL version not correct.");
+        assertEquals("7.6", fel.getRhelVersionUserspace(), "RHEL version not correct.");
         assertEquals("7.9", fel.getJdkRhelVersion(), "JDK RHEL version not correct.");
     }
 
@@ -3931,7 +3937,7 @@ class TestAnalysis {
         VmInfo vmInfoEvent = new VmInfo(vmInfo);
         fel.setVmInfo(vmInfoEvent);
         fel.doAnalysis();
-        assertEquals("8.9", fel.getRhelVersion(), "RHEL version not correct.");
+        assertEquals("8.9", fel.getRhelVersionUserspace(), "RHEL version not correct.");
         assertEquals("8", fel.getJdkRhelVersion(), "JDK RHEL version not correct.");
         assertFalse(fel.hasAnalysis(Analysis.WARN_RHEL_JDK_RPM_MISMATCH.getKey()),
                 Analysis.WARN_RHEL_JDK_RPM_MISMATCH + " analysis not identified.");
@@ -4103,14 +4109,14 @@ class TestAnalysis {
     }
 
     @Test
-    void testSwapDisabled() {
+    void testSwapDisabledContainer() {
         File testFile = new File(Constants.TEST_DATA_DIR + "dataset28.txt");
         Manager manager = new Manager();
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
         assertFalse(fel.isRhBuildOpenJdk(), "RH build of OpenJDK incorrectly identified.");
-        assertTrue(fel.hasAnalysis(Analysis.INFO_SWAP_DISABLED.getKey()),
-                Analysis.INFO_SWAP_DISABLED + " analysis not identified.");
+        assertTrue(fel.hasAnalysis(Analysis.INFO_SWAP_DISABLED_CONTAINER.getKey()),
+                Analysis.INFO_SWAP_DISABLED_CONTAINER + " analysis not identified.");
         assertEquals(1, fel.getNativeLibraries().size(), "Native library count not correct.");
         assertEquals(0, fel.getNativeLibrariesUnknown().size(), "Native library unknown count not correct.");
     }
