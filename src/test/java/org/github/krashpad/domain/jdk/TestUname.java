@@ -32,6 +32,21 @@ import org.junit.jupiter.api.Test;
 class TestUname {
 
     @Test
+    void testFedora44() {
+        String logLine = "uname: Linux 7.1.8-200.fc44.x86_64 #1 SMP PREEMPT_DYNAMIC Mon Aug 10 03:35:23 UTC 2026 "
+                + "x86_64";
+        assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.UNAME,
+                JdkUtil.LogEventType.UNAME.toString() + " not identified.");
+        LogEvent event = JdkUtil.parseLogLine(logLine, null);
+        assertEquals(Arch.X86_64, ((Uname) event).getArch(), "Arch not correct.");
+        assertEquals(Os.LINUX, ((Uname) event).getOsType(), "Version not correct.");
+        assertEquals(7, ((Uname) event).getKernelVersionMajor(), "Kernel major version not correct.");
+        assertEquals(1, ((Uname) event).getKernelVersionMinor(), "Kernel minor version not correct.");
+        assertEquals(OsVendor.FEDORA, ((Uname) event).getOsVendor(), "Vendor not correct.");
+        assertEquals(OsVersion.FEDORA44, ((Uname) event).getOsVersion(), "Version not correct.");
+    }
+
+    @Test
     void testI686Pc() {
         String logLine = "uname:SunOS 5.11 11.3 i86pc  (T2 libthread)";
         assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.UNAME,

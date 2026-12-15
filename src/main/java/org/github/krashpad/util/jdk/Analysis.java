@@ -635,6 +635,11 @@ public enum Analysis {
     INFO_CGROUP_VERSION("info.cgroup.version"),
 
     /**
+     * Property key for a JVM running in a container.
+     */
+    INFO_CONTAINER("info.container"),
+
+    /**
      * Property key for a crash in Java code compiled with the AVX2 instruction set.
      */
     INFO_COMPILED_JAVA_CODE_AVX2("info.compiled.java.code.avx2"),

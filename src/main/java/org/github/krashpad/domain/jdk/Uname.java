@@ -208,7 +208,9 @@ public class Uname implements LogEvent, HeaderEvent {
      */
     public OsVendor getOsVendor() {
         OsVendor osVendor = OsVendor.UNIDENTIFIED;
-        if (getUname().matches("Linux.+\\.el(6|7|(8|9|10)_\\d)\\..+")) {
+        if (getUname().matches("Linux.+\\.fc(43|44|45)\\..+")) {
+            osVendor = OsVendor.FEDORA;
+        } else if (getUname().matches("Linux.+\\.el(6|7|(8|9|10)_\\d)\\..+")) {
             osVendor = OsVendor.REDHAT;
         } else if (getUname().matches("SunOS.+")) {
             osVendor = OsVendor.ORACLE;
@@ -221,7 +223,13 @@ public class Uname implements LogEvent, HeaderEvent {
      */
     public OsVersion getOsVersion() {
         OsVersion osVersion = OsVersion.UNIDENTIFIED;
-        if (getUname().matches("Linux.+\\.el6\\..+")) {
+        if (getUname().matches("Linux.+\\.fc43\\..+")) {
+            osVersion = OsVersion.FEDORA43;
+        } else if (getUname().matches("Linux.+\\.fc44\\..+")) {
+            osVersion = OsVersion.FEDORA44;
+        } else if (getUname().matches("Linux.+\\.fc45\\..+")) {
+            osVersion = OsVersion.FEDORA45;
+        } else if (getUname().matches("Linux.+\\.el6\\..+")) {
             osVersion = OsVersion.RHEL6;
         } else if (getUname().matches("Linux.+\\.el7\\..+")) {
             osVersion = OsVersion.RHEL7;

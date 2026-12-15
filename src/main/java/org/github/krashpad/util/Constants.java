@@ -41,16 +41,16 @@ public class Constants {
      */
     public enum OsVendor {
         //
-        CENTOS, IBM, MICROSOFT, ORACLE, REDHAT, UNIDENTIFIED
+        CENTOS, FEDORA, IBM, MICROSOFT, ORACLE, REDHAT, UNIDENTIFIED
     }
 
     /**
      * Defined OS versions.
      */
     public enum OsVersion {
-        CENTOS10,
+        CENTOS10, CENTOS6, CENTOS7, CENTOS8, CENTOS9, FEDORA43, FEDORA44, FEDORA45, HUMMINGBIRD, RHEL10, RHEL6, RHEL7,
         //
-        CENTOS6, CENTOS7, CENTOS8, CENTOS9, HUMMINGBIRD, RHEL10, RHEL6, RHEL7, RHEL8, RHEL9, UNIDENTIFIED, WINDOWS10
+        RHEL8, RHEL9, UNIDENTIFIED, WINDOWS10
     }
 
     /**

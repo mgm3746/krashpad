@@ -935,6 +935,7 @@ class TestFatalErrorLog {
         fel.getOsInfos().add(osEvent1);
         String os2 = "Hummingbird OS release";
         OsInfo osEvent2 = new OsInfo(os2);
+        fel.getOsInfos().add(osEvent2);
         String uname = "uname: Linux 5.14.0-427.125.1.el9_4.x86_64 #1 SMP PREEMPT_DYNAMIC Sat May 9 17:31:37 EDT 2026 "
                 + "x86_64";
         Uname unameEvent = new Uname(uname);
@@ -943,7 +944,6 @@ class TestFatalErrorLog {
                 + "2026-11-17T00:00:00Z with gcc 16.2.1 20261029 (Red Hat 16.2.1-3)";
         VmInfo vmInfoEvent = new VmInfo(vmInfo);
         fel.setVmInfo(vmInfoEvent);
-        fel.getOsInfos().add(osEvent2);
         fel.doAnalysis();
         assertEquals(Os.LINUX, fel.getOsTypeUserspace(), "OS not correct.");
         assertFalse(fel.isOsUserspaceRhel(), "OS incorrectly identified as RHEL.");
@@ -952,6 +952,7 @@ class TestFatalErrorLog {
         assertEquals(OsVendor.REDHAT, fel.getOsUserspaceVendor(), "OS vendor not correct.");
         assertEquals(OsVersion.RHEL9, fel.getOsVersionKernel(), "OS Host version not correct.");
         assertEquals(OsVersion.HUMMINGBIRD, fel.getOsVersionUserspace(), "OS Userspace version not correct.");
+        assertTrue(fel.isContainer(), "Container not recognized.");
         assertFalse(fel.hasAnalysis(Analysis.INFO_RH_BUILD_RPM_INSTALL.getKey()),
                 Analysis.INFO_RH_BUILD_RPM_INSTALL + " analysis incorrectly identified.");
         assertFalse(fel.hasAnalysis(Analysis.INFO_RH_BUILD_CENTOS.getKey()),
@@ -1644,6 +1645,36 @@ class TestFatalErrorLog {
                 Analysis.WARN_SWAPPED_OUT + " analysis not identified.");
         assertEquals("JVM process swapped out memory: ~0M.", fel.getAnalysisLiteral(Analysis.WARN_SWAPPED_OUT.getKey()),
                 Analysis.WARN_SWAPPED_OUT + " not correct.");
+    }
+
+    @Test
+    void testRedHatImageRunningOnFedora44() {
+        FatalErrorLog fel = new FatalErrorLog();
+        String os1 = "OS:";
+        OsInfo osEvent1 = new OsInfo(os1);
+        fel.getOsInfos().add(osEvent1);
+        String os2 = "Red Hat Enterprise Linux release 8.10 (Ootpa)";
+        OsInfo osEvent2 = new OsInfo(os2);
+        fel.getOsInfos().add(osEvent2);
+        String uname = "uname: Linux 7.1.8-200.fc44.x86_64 #1 SMP PREEMPT_DYNAMIC Mon Aug 10 03:35:23 UTC 2026 x86_6";
+        Uname unameEvent = new Uname(uname);
+        fel.setUname(unameEvent);
+        String dynamicLibrary = "7f0958c8e000-7f0959f00000 r-xp 00000000 00:9c 182946                     "
+                + "/usr/lib/jvm/java-17-openjdk-17.0.21.1.2-2.1.el8.x86_64/lib/server/libjvm.so";
+        DynamicLibrary dynamicLibraryEvent = new DynamicLibrary(dynamicLibrary);
+        fel.getDynamicLibraries().add(dynamicLibraryEvent);
+        String vmInfo = "vm_info: OpenJDK 64-Bit Server VM (17.0.21.1+2-LTS) for linux-amd64 JRE (17.0.21.1+2-LTS), "
+                + "built on Nov 17 2026 00:00:00 by \"mockbuild\" with gcc 8.5.0 20210514 (Red Hat 8.5.0-18)";
+        VmInfo vmInfoEvent = new VmInfo(vmInfo);
+        fel.setVmInfo(vmInfoEvent);
+        fel.doAnalysis();
+        assertEquals(OsVersion.FEDORA44, fel.getOsVersionKernel(), "Kernel OS version not correct.");
+        assertEquals(OsVersion.RHEL8, fel.getOsVersionUserspace(), "Userspace OS version not correct.");
+        assertTrue(fel.isContainer(), "Container not recognized.");
+        assertTrue(fel.hasAnalysis(Analysis.INFO_CONTAINER.getKey()),
+                Analysis.INFO_CONTAINER + " analysis not identified.");
+        assertTrue(fel.hasAnalysis(Analysis.INFO_RH_BUILD_RPM_INSTALL.getKey()),
+                Analysis.INFO_RH_BUILD_RPM_INSTALL + " analysis not identified.");
     }
 
     @Test

@@ -525,6 +525,10 @@ public class FatalErrorLog {
         } else {
             analysis.add(0, Analysis.INFO_OPTS_UNKNOWN);
         }
+        // Check if the JVM is running in a container
+        if (isContainer()) {
+            analysis.add(Analysis.INFO_CONTAINER);
+        }
         // Check if the crash is due to crashtestdummy.war, an app used by support for testing.
         if (isInStack("org\\.apache\\.jsp\\.thismaycrash_jsp")) {
             analysis.add(Analysis.INFO_CRASHTESTDUMMY);
@@ -3908,15 +3912,15 @@ public class FatalErrorLog {
                     }
                 } else if (matcher.group(14) != null) {
                     // JDK17
-                    jdkRhelVersion = matcher.group(16);
-                    if (matcher.group(18) != null) {
-                        jdkRhelVersion = jdkRhelVersion + "." + matcher.group(18);
+                    jdkRhelVersion = matcher.group(17);
+                    if (matcher.group(19) != null) {
+                        jdkRhelVersion = jdkRhelVersion + "." + matcher.group(19);
                     }
-                } else if (matcher.group(20) != null) {
+                } else if (matcher.group(21) != null) {
                     // JDK21 RHEL8/9/10
-                    jdkRhelVersion = matcher.group(23);
-                    if (matcher.group(25) != null) {
-                        jdkRhelVersion = jdkRhelVersion + "." + matcher.group(25);
+                    jdkRhelVersion = matcher.group(24);
+                    if (matcher.group(26) != null) {
+                        jdkRhelVersion = jdkRhelVersion + "." + matcher.group(26);
                     }
                 }
             }
@@ -5315,7 +5319,7 @@ public class FatalErrorLog {
                 }
             }
         }
-        // if undetermined, use host.
+        // if undetermined, use host (kernel).
         if (osVersionUserspace == OsVersion.UNIDENTIFIED) {
             osVersionUserspace = getOsVersionKernel();
         }
@@ -6548,7 +6552,8 @@ public class FatalErrorLog {
      */
     public boolean isContainer() {
         boolean isContainer = false;
-        if (isOsUserspaceHummingbird() || isMemoryLimitedByContainer()) {
+        if (isOsUserspaceHummingbird() || isMemoryLimitedByContainer()
+                || (getOsVersionKernel() != getOsVersionUserspace())) {
             isContainer = true;
         }
         return isContainer;

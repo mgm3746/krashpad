@@ -181,11 +181,34 @@ class TestJdkRegEx {
     }
 
     @Test
+    void testDirectoryRhel8Amd64RpmOpenjdk17u8() {
+        String dir = "java-17-openjdk-17.0.8.0.7-2.el8.x86_64";
+        assertTrue(dir.matches(JdkRegEx.RH_RPM_OPENJDK17_DIR), "Red Hat RPM directory not identified.");
+    }
+
+    @Test
+    void testDirectoryRhel8Amd64RpmOpenjdk21u12Dash1() {
+        String dir = "java-21-openjdk-21.0.12.0.8-1.1.el8.x86_64";
+        assertTrue(dir.matches(JdkRegEx.RH_RPM_OPENJDK21_DIR), "Red Hat RPM directory not identified.");
+    }
+
+    @Test
+    void testDirectoryRhel8Dot2Amd64RpmOpenjdk11() {
+        String dir = "java-11-openjdk-11.0.8.10-0.el8_2.x86_64";
+        assertTrue(dir.matches(JdkRegEx.RH_RPM_OPENJDK11_DIR), "Red Hat RPM OpenJDK directory not identified.");
+    }
+
+    @Test
+    void testDirectoryRhel8Jdk17November2026Update() {
+        String dir = "java-17-openjdk-17.0.21.1.2-2.1.el8.x86_64";
+        assertTrue(dir.matches(JdkRegEx.RH_RPM_OPENJDK17_DIR), "Red Hat RPM directory not identified.");
+    }
+
+    @Test
     void testDynatraceDtagent() {
         String address = "dtagent.dll";
         assertTrue(address.matches(JdkRegEx.NATIVE_LIBRARY_DYNATRACE), "NATIVE_LIBRARY_DYNATRACE not recognized.");
     }
-
     @Test
     void testDynatraceDtagentcore() {
         String address = "dtagentcore.dll";
@@ -440,7 +463,7 @@ class TestJdkRegEx {
         String dir = "java-1.8.0-openjdk-1.8.0.282.b08-1.el7_9.ppc64";
         assertTrue(dir.matches(JdkRegEx.RH_RPM_OPENJDK8_DIR), "Red Hat RPM OpenJDK directory not identified.");
     }
-
+    
     @Test
     void testRhel8Amd64RpmOpenjdk11Dir() {
         String dir = "java-11-openjdk-11.0.10.0.9-8.el8.x86_64";
@@ -460,27 +483,9 @@ class TestJdkRegEx {
     }
 
     @Test
-    void testRhel8Amd64RpmOpenjdk17u8Directory() {
-        String dir = "java-17-openjdk-17.0.8.0.7-2.el8.x86_64";
-        assertTrue(dir.matches(JdkRegEx.RH_RPM_OPENJDK17_DIR), "Red Hat RPM directory not identified.");
-    }
-
-    @Test
-    void testRhel8Amd64RpmOpenjdk21u12Dash1Directory() {
-        String dir = "java-21-openjdk-21.0.12.0.8-1.1.el8.x86_64";
-        assertTrue(dir.matches(JdkRegEx.RH_RPM_OPENJDK21_DIR), "Red Hat RPM directory not identified.");
-    }
-
-    @Test
     void testRhel8Amd64RpmOpenjdk21u12Dash1LibjvmFilePath() {
         String javaHome = "/usr/lib/jvm/java-21-openjdk-21.0.12.0.8-1.1.el8.x86_64";
         assertTrue(javaHome.matches(JdkRegEx.RH_RPM_OPENJDK21_JAVA_HOME), "Red Hat RPM file path not identified.");
-    }
-
-    @Test
-    void testRhel8Dot2Amd64RpmOpenjdk11Dir() {
-        String dir = "java-11-openjdk-11.0.8.10-0.el8_2.x86_64";
-        assertTrue(dir.matches(JdkRegEx.RH_RPM_OPENJDK11_DIR), "Red Hat RPM OpenJDK directory not identified.");
     }
 
     @Test
@@ -493,7 +498,7 @@ class TestJdkRegEx {
     void testRhel9Amd64RpmOpenjdk17LibjvmFilePath() {
         String javaHome = "/usr/lib/jvm/java-17-openjdk-17.0.5.0.8-2.el9_0.x86_64";
         assertTrue(javaHome.matches(JdkRegEx.RH_RPM_OPENJDK17_JAVA_HOME), "Red Hat RPM file path not identified.");
-    }
+    } 
 
     @Test
     void testSize2Kb() {
