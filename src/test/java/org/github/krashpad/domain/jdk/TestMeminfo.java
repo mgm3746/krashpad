@@ -114,6 +114,22 @@ class TestMeminfo {
     }
 
     @Test
+    void testGpuActive() {
+        Meminfo priorLogEvent = new Meminfo("/proc/meminfo:");
+        String logLine = "GPUActive:             0 kB";
+        assertTrue(JdkUtil.identifyEventType(logLine, priorLogEvent) == JdkUtil.LogEventType.MEMINFO,
+                JdkUtil.LogEventType.MEMINFO.toString() + " not identified.");
+    }
+
+    @Test
+    void testGpuReclaim() {
+        Meminfo priorLogEvent = new Meminfo("/proc/meminfo:");
+        String logLine = "GPUReclaim:            0 kB";
+        assertTrue(JdkUtil.identifyEventType(logLine, priorLogEvent) == JdkUtil.LogEventType.MEMINFO,
+                JdkUtil.LogEventType.MEMINFO.toString() + " not identified.");
+    }
+
+    @Test
     void testHeader() {
         String logLine = "/proc/meminfo:";
         assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.MEMINFO,

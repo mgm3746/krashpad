@@ -6555,13 +6555,6 @@ public class FatalErrorLog {
     }
 
     /**
-     * @return true if memory is limited by a container, false otherwise.
-     */
-    public boolean isMemoryLimitedByContainer() {
-        return getOsMemoryTotal() > 0 && getMemoryTotal() > 0 && getOsMemoryTotal() != getMemoryTotal();
-    }
-
-    /**
      * @return true if the crash happens when the JVM starts, false otherwise.
      */
     public boolean isCrashOnStartup() {
@@ -6813,6 +6806,13 @@ public class FatalErrorLog {
     }
 
     /**
+     * @return true if memory is limited by a container, false otherwise.
+     */
+    public boolean isMemoryLimitedByContainer() {
+        return getOsMemoryTotal() > 0 && getMemoryTotal() > 0 && getOsMemoryTotal() != getMemoryTotal();
+    }
+
+    /**
      * @return true if garbage collection is multithreaded, false otherwise.
      */
     public boolean isMultithreadedGc() {
@@ -7022,6 +7022,16 @@ public class FatalErrorLog {
                 isRhLinuxZipInstall = Jdk17.RHEL_ZIPS.containsKey(getJdkReleaseString()) && getJdkBuildDate() != null
                         && getJdkBuildDate() != null
                         && getJdkBuildDate().compareTo(Jdk17.RHEL_ZIPS.get(getJdkReleaseString()).getBuildDate()) == 0;
+                break;
+            case JDK21:
+                isRhLinuxZipInstall = Jdk21.RHEL_ZIPS.containsKey(getJdkReleaseString()) && getJdkBuildDate() != null
+                        && getJdkBuildDate() != null
+                        && getJdkBuildDate().compareTo(Jdk21.RHEL_ZIPS.get(getJdkReleaseString()).getBuildDate()) == 0;
+                break;
+            case JDK25:
+                isRhLinuxZipInstall = Jdk25.RHEL_ZIPS.containsKey(getJdkReleaseString()) && getJdkBuildDate() != null
+                        && getJdkBuildDate() != null
+                        && getJdkBuildDate().compareTo(Jdk25.RHEL_ZIPS.get(getJdkReleaseString()).getBuildDate()) == 0;
                 break;
             case JDK6:
             case JDK7:
@@ -7486,6 +7496,16 @@ public class FatalErrorLog {
                 isRhWindowsZipInstall = Jdk17.WINDOWS_ZIPS.containsKey(getJdkReleaseString())
                         && getJdkBuildDate() != null && getJdkBuildDate()
                                 .compareTo(Jdk17.WINDOWS_ZIPS.get(getJdkReleaseString()).getBuildDate()) == 0;
+                break;
+            case JDK21:
+                isRhWindowsZipInstall = Jdk21.WINDOWS_ZIPS.containsKey(getJdkReleaseString())
+                        && getJdkBuildDate() != null && getJdkBuildDate()
+                                .compareTo(Jdk21.WINDOWS_ZIPS.get(getJdkReleaseString()).getBuildDate()) == 0;
+                break;
+            case JDK25:
+                isRhWindowsZipInstall = Jdk25.WINDOWS_ZIPS.containsKey(getJdkReleaseString())
+                        && getJdkBuildDate() != null && getJdkBuildDate()
+                                .compareTo(Jdk25.WINDOWS_ZIPS.get(getJdkReleaseString()).getBuildDate()) == 0;
                 break;
             case JDK6:
             case JDK7:

@@ -117,7 +117,7 @@ public class CpuInfo implements LogEvent, HeaderEvent {
             + "fpu.+|fpu_exception|Frequency switch latency \\(ns\\):.*|identification.+|initial apicid.+|machine.+|"
             + "max thread id.+|  Max Mhz.+|microcode.+|model.+|model name|MMU.+|(Off|On)line cpus:.*|ondemand|"
             + "performance|physical id.+|platform.+|power management:|\\/proc\\/cpuinfo:|[pP]rocessor.+|# processors.+|"
-            + "revision.+|siblings.+|stepping.+|timebase.+|TLB size.+|vendor_id.+|version.+|wp.+)$";
+            + "revision.+|siblings.+|stepping.+|timebase.+|TLB size.+|vendor_id.+|version.+|vmx flags.+|wp.+)$";
 
     /**
      * Determine if the logLine matches the logging pattern(s) for this event.

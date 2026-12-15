@@ -147,6 +147,22 @@ public class Uname implements LogEvent, HeaderEvent {
     }
 
     /**
+     * The kernel string. For example:
+     * 
+     * Linux 4.18.0-348.2.1.el8_5.x86_64
+     * 
+     * @return The Kernel string.
+     */
+    public String getKernelString() {
+        String kernelString = null;
+        Matcher matcher = pattern.matcher(logEntry);
+        if (matcher.find()) {
+            kernelString = matcher.group(3);
+        }
+        return kernelString;
+    }
+
+    /**
      * @return The kernel major version.
      */
     public int getKernelVersionMajor() {
@@ -217,22 +233,6 @@ public class Uname implements LogEvent, HeaderEvent {
             osVersion = OsVersion.RHEL10;
         }
         return osVersion;
-    }
-
-    /**
-     * The kernel string. For example:
-     * 
-     * Linux 4.18.0-348.2.1.el8_5.x86_64
-     * 
-     * @return The Kernel string.
-     */
-    public String getKernelString() {
-        String kernelString = null;
-        Matcher matcher = pattern.matcher(logEntry);
-        if (matcher.find()) {
-            kernelString = matcher.group(3);
-        }
-        return kernelString;
     }
 
     /**

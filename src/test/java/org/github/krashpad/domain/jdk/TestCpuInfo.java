@@ -513,7 +513,7 @@ class TestCpuInfo {
     @Test
     void testFlags() {
         LogEvent priorEvent = new CpuInfo("");
-        String logLine = "flags           : fpu vme de pse tsc msr ";
+        String logLine = "flags           : fpu vme de pse tsc msr";
         assertTrue(JdkUtil.identifyEventType(logLine, priorEvent) == JdkUtil.LogEventType.CPU_INFO,
                 JdkUtil.LogEventType.CPU_INFO.toString() + " not identified.");
     }
@@ -804,6 +804,14 @@ class TestCpuInfo {
     void testVersion() {
         LogEvent priorEvent = new CpuInfo("");
         String logLine = "version         : FF";
+        assertTrue(JdkUtil.identifyEventType(logLine, priorEvent) == JdkUtil.LogEventType.CPU_INFO,
+                JdkUtil.LogEventType.CPU_INFO.toString() + " not identified.");
+    }
+
+    @Test
+    void testVmxFlags() {
+        LogEvent priorEvent = new CpuInfo("");
+        String logLine = "vmx flags       : vnmi preemption_timer posted_intr";
         assertTrue(JdkUtil.identifyEventType(logLine, priorEvent) == JdkUtil.LogEventType.CPU_INFO,
                 JdkUtil.LogEventType.CPU_INFO.toString() + " not identified.");
     }
