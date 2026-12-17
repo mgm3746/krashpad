@@ -26,12 +26,17 @@ import org.github.krashpad.util.jdk.JdkUtil.LogEventType;
  * </p>
  * 
  * <p>
- * Host information.
+ * "Host" information. In container environments, it is a mix of host/kernel and container/userspace information.
+ * Reference: <a href="https://bugs.openjdk.org/browse/JDK-8399031">[Linux] VMError::print_vm_info() prints
+ * containerized value in summary for "Host"</a>.
  * </p>
  * 
- * <p>
- * Oddly enough, with containers this seems to be the container (userspace) information, not the underly host (kernel).
- * </p>
+ * <ul>
+ * <li>cpu identifier: host/kernel</li>
+ * <li>cores: host/kernel</li>
+ * <li>memory: container/userspace</li>
+ * <li>OS: container/userspace</li>
+ * </ul>
  * 
  * <h2>Example Logging</h2>
  * 
