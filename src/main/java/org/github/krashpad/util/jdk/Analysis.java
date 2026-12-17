@@ -645,6 +645,11 @@ public enum Analysis {
     INFO_COMPILED_JAVA_CODE_AVX2("info.compiled.java.code.avx2"),
 
     /**
+     * Property key for no cpu quota.
+     */
+    INFO_CPU_QUOTA_NO("info.cpu.quota.no"),
+
+    /**
      * Property key for crashtestdummy.war forced crash.
      */
     INFO_CRASHTESTDUMMY("info.crashtestdummy"),

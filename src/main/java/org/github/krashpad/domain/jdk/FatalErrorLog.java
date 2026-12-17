@@ -1836,9 +1836,13 @@ public class FatalErrorLog {
             analysis.add(Analysis.ERROR_RHEL7_JDK_VERSION);
 
         }
-        // kubernets Qos Guaranteed
+        // kubernetes Qos Guaranteed
         if (getCpuQuota() > 0 && getCpuShares() > 0 && getCpuQuota() != getCpuShares()) {
             analysis.add(Analysis.WARN_KUBERNETES_QOS_GUARANTEED_NOT);
+        }
+        // No cpu quota
+        if (getCpuQuota() == -1) {
+            analysis.add(Analysis.INFO_CPU_QUOTA_NO);
         }
         // multi-thread collector < 2 cpu/cores
         if (isMultithreadedGc() && getActiveProcessorCount() > 0 && getActiveProcessorCount() < 2) {
@@ -2759,9 +2763,12 @@ public class FatalErrorLog {
             while (iterator.hasNext()) {
                 ContainerInfo event = iterator.next();
                 if (!event.isHeader() && event.getSetting().matches("cpu_quota")
-                        && !event.getSettingValue().equals("no quota")
                         && !event.getSettingValue().equals("not supported")) {
-                    cpuQuota = Integer.parseInt(event.getSettingValue());
+                    if (event.getSettingValue().equals("no quota")) {
+                        cpuQuota = -1;
+                    } else {
+                        cpuQuota = Integer.parseInt(event.getSettingValue());
+                    }
                     break;
                 }
             }

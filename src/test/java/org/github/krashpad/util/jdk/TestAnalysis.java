@@ -862,6 +862,15 @@ class TestAnalysis {
     }
 
     @Test
+    void testCpuQuotaNo() {
+        FatalErrorLog fel = new FatalErrorLog();
+        fel.getContainerInfos().add(new ContainerInfo("cpu_quota: no quota"));
+        fel.doAnalysis();
+        assertTrue(fel.hasAnalysis(Analysis.INFO_CPU_QUOTA_NO.getKey()),
+                Analysis.INFO_CPU_QUOTA_NO + " analysis not identified.");
+    }
+
+    @Test
     void testD64Flag32Bit() {
         FatalErrorLog fel = new FatalErrorLog();
         String jvm_args = "jvm_args: -Xss512 -d64 -Xmx2048M";
