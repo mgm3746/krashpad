@@ -209,6 +209,7 @@ class TestJdkRegEx {
         String address = "dtagent.dll";
         assertTrue(address.matches(JdkRegEx.NATIVE_LIBRARY_DYNATRACE), "NATIVE_LIBRARY_DYNATRACE not recognized.");
     }
+
     @Test
     void testDynatraceDtagentcore() {
         String address = "dtagentcore.dll";
@@ -463,7 +464,7 @@ class TestJdkRegEx {
         String dir = "java-1.8.0-openjdk-1.8.0.282.b08-1.el7_9.ppc64";
         assertTrue(dir.matches(JdkRegEx.RH_RPM_OPENJDK8_DIR), "Red Hat RPM OpenJDK directory not identified.");
     }
-    
+
     @Test
     void testRhel8Amd64RpmOpenjdk11Dir() {
         String dir = "java-11-openjdk-11.0.10.0.9-8.el8.x86_64";
@@ -498,7 +499,7 @@ class TestJdkRegEx {
     void testRhel9Amd64RpmOpenjdk17LibjvmFilePath() {
         String javaHome = "/usr/lib/jvm/java-17-openjdk-17.0.5.0.8-2.el9_0.x86_64";
         assertTrue(javaHome.matches(JdkRegEx.RH_RPM_OPENJDK17_JAVA_HOME), "Red Hat RPM file path not identified.");
-    } 
+    }
 
     @Test
     void testSize2Kb() {

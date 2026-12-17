@@ -124,17 +124,17 @@ public class Main {
                 printWriter.write(
                         "CPUs (cpu x cpu cores x hyperthreading): " + fel.getCpusLogical() + Constants.LINE_SEPARATOR);
             }
-            if (fel.getOsMemoryTotal() > 0) {
+            if (fel.getMemoryTotalKernel() > 0) {
                 printWriter.write("Memory: "
-                        + JdkUtil.convertSize(fel.getOsMemoryTotal(), 'B', org.github.joa.util.Constants.UNITS)
+                        + JdkUtil.convertSize(fel.getMemoryTotalKernel(), 'B', org.github.joa.util.Constants.UNITS)
                         + Character.toString(org.github.joa.util.Constants.UNITS) + Constants.LINE_SEPARATOR);
             }
             if (fel.getAnonHugePages() >= 0) {
                 printWriter.write("Transparent Huge Pages (THP): "
                         + JdkUtil.convertSize(fel.getAnonHugePages(), 'B', org.github.joa.util.Constants.UNITS)
                         + Character.toString(org.github.joa.util.Constants.UNITS));
-                if (fel.getOsMemoryTotal() > 0) {
-                    printPercentage(printWriter, fel.getAnonHugePages(), fel.getOsMemoryTotal(), null);
+                if (fel.getMemoryTotalKernel() > 0) {
+                    printPercentage(printWriter, fel.getAnonHugePages(), fel.getMemoryTotalKernel(), null);
                 }
                 printWriter.write(Constants.LINE_SEPARATOR);
             }
@@ -143,26 +143,26 @@ public class Main {
                         + JdkUtil.convertSize(fel.getExplicitHugePagesPoolSize(), 'B',
                                 org.github.joa.util.Constants.UNITS)
                         + Character.toString(org.github.joa.util.Constants.UNITS));
-                if (fel.getOsMemoryTotal() > 0) {
-                    printPercentage(printWriter, fel.getExplicitHugePagesPoolSize(), fel.getOsMemoryTotal(), null);
+                if (fel.getMemoryTotalKernel() > 0) {
+                    printPercentage(printWriter, fel.getExplicitHugePagesPoolSize(), fel.getMemoryTotalKernel(), null);
                 }
                 printWriter.write(Constants.LINE_SEPARATOR);
             }
-            if (fel.getOsMemoryFree() >= 0) {
+            if (fel.getMemoryFreeKernel() >= 0) {
                 printWriter.write("Memory Free: "
-                        + JdkUtil.convertSize(fel.getOsMemoryFree(), 'B', org.github.joa.util.Constants.UNITS)
+                        + JdkUtil.convertSize(fel.getMemoryFreeKernel(), 'B', org.github.joa.util.Constants.UNITS)
                         + Character.toString(org.github.joa.util.Constants.UNITS));
-                if (fel.getOsMemoryTotal() > 0) {
-                    printPercentage(printWriter, fel.getOsMemoryFree(), fel.getOsMemoryTotal(), null);
+                if (fel.getMemoryTotalKernel() > 0) {
+                    printPercentage(printWriter, fel.getMemoryFreeKernel(), fel.getMemoryTotalKernel(), null);
                 }
                 printWriter.write(Constants.LINE_SEPARATOR);
             }
-            if (fel.getOsMemoryAvailable() >= 0) {
+            if (fel.getMemoryAvailableKernel() >= 0) {
                 printWriter.write("Memory Available: "
-                        + JdkUtil.convertSize(fel.getOsMemoryAvailable(), 'B', org.github.joa.util.Constants.UNITS)
+                        + JdkUtil.convertSize(fel.getMemoryAvailableKernel(), 'B', org.github.joa.util.Constants.UNITS)
                         + Character.toString(org.github.joa.util.Constants.UNITS));
-                if (fel.getOsMemoryTotal() > 0) {
-                    printPercentage(printWriter, fel.getOsMemoryAvailable(), fel.getOsMemoryTotal(), null);
+                if (fel.getMemoryTotalKernel() > 0) {
+                    printPercentage(printWriter, fel.getMemoryAvailableKernel(), fel.getMemoryTotalKernel(), null);
                 }
                 printWriter.write(Constants.LINE_SEPARATOR);
             }
@@ -197,20 +197,24 @@ public class Main {
                 if (fel.getActiveProcessorCount() > Integer.MIN_VALUE) {
                     printWriter.write("CPUs: " + fel.getActiveProcessorCount() + Constants.LINE_SEPARATOR);
                 }
-                if (fel.getMemoryTotal() > 0) {
+                if (fel.getMemoryTotalUserspace() > 0) {
                     printWriter.write("Memory: "
-                            + JdkUtil.convertSize(fel.getMemoryTotal(), 'B', org.github.joa.util.Constants.UNITS)
+                            + JdkUtil.convertSize(fel.getMemoryTotalUserspace(), 'B',
+                                    org.github.joa.util.Constants.UNITS)
                             + Character.toString(org.github.joa.util.Constants.UNITS));
-                    if (fel.getOsMemoryTotal() > 0) {
-                        printPercentage(printWriter, fel.getMemoryTotal(), fel.getOsMemoryTotal(), "Host Memory");
+                    if (fel.getMemoryTotalKernel() > 0) {
+                        printPercentage(printWriter, fel.getMemoryTotalUserspace(), fel.getMemoryTotalKernel(),
+                                "Host Memory");
                     }
                     printWriter.write(Constants.LINE_SEPARATOR);
-                    if (fel.getMemoryFree() >= 0) {
+                    if (fel.getMemoryFreeUserspace() >= 0) {
                         printWriter.write("Memory Free: "
-                                + JdkUtil.convertSize(fel.getMemoryFree(), 'B', org.github.joa.util.Constants.UNITS)
+                                + JdkUtil.convertSize(fel.getMemoryFreeUserspace(), 'B',
+                                        org.github.joa.util.Constants.UNITS)
                                 + Character.toString(org.github.joa.util.Constants.UNITS));
-                        if (fel.getMemoryTotal() > 0) {
-                            printPercentage(printWriter, fel.getMemoryFree(), fel.getMemoryTotal(), null);
+                        if (fel.getMemoryTotalUserspace() > 0) {
+                            printPercentage(printWriter, fel.getMemoryFreeUserspace(), fel.getMemoryTotalUserspace(),
+                                    null);
                         }
                         printWriter.write(Constants.LINE_SEPARATOR);
                     }
@@ -394,9 +398,10 @@ public class Main {
                             + JdkUtil.convertSize(fel.getJvmMemoryTotalCommitted(), 'B',
                                     org.github.joa.util.Constants.UNITS)
                             + Character.toString(org.github.joa.util.Constants.UNITS));
-                    if (fel.getMemoryTotal() > 0) {
+                    if (fel.getMemoryTotalUserspace() > 0) {
                         String literal = fel.isContainer() ? "Container Memory" : "Host Memory";
-                        printPercentage(printWriter, fel.getJvmMemoryTotalCommitted(), fel.getMemoryTotal(), literal);
+                        printPercentage(printWriter, fel.getJvmMemoryTotalCommitted(), fel.getMemoryTotalUserspace(),
+                                literal);
                     }
                     printWriter.write(Constants.LINE_SEPARATOR);
                 }
@@ -404,9 +409,10 @@ public class Main {
                 printWriter.write("JVM Memory Reserved: "
                         + JdkUtil.convertSize(fel.getJvmMemoryTotalReserved(), 'B', org.github.joa.util.Constants.UNITS)
                         + Character.toString(org.github.joa.util.Constants.UNITS));
-                if (fel.getMemoryTotal() > 0) {
+                if (fel.getMemoryTotalUserspace() > 0) {
                     String literal = fel.isContainer() ? "Container Memory" : "Host Memory";
-                    printPercentage(printWriter, fel.getJvmMemoryTotalReserved(), fel.getMemoryTotal(), literal);
+                    printPercentage(printWriter, fel.getJvmMemoryTotalReserved(), fel.getMemoryTotalUserspace(),
+                            literal);
                 }
                 printWriter.write(Constants.LINE_SEPARATOR);
             }
@@ -414,9 +420,9 @@ public class Main {
                 printWriter.write("JVM Process Size: "
                         + JdkUtil.convertSize(fel.getJvmMemoryTotalUsed(), 'B', org.github.joa.util.Constants.UNITS)
                         + Character.toString(org.github.joa.util.Constants.UNITS));
-                if (fel.getMemoryTotal() > 0) {
+                if (fel.getMemoryTotalUserspace() > 0) {
                     String literal = fel.isContainer() ? "Container Memory" : "Host Memory";
-                    printPercentage(printWriter, fel.getJvmMemoryTotalUsed(), fel.getMemoryTotal(), literal);
+                    printPercentage(printWriter, fel.getJvmMemoryTotalUsed(), fel.getMemoryTotalUserspace(), literal);
                 }
                 printWriter.write(Constants.LINE_SEPARATOR);
             }

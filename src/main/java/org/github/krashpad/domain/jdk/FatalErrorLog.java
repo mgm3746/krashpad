@@ -516,7 +516,7 @@ public class FatalErrorLog {
             context.setContainer(isContainer());
             context.setOs(getOsTypeUserspace());
             context.setBit(getBit());
-            context.setMemory(getMemoryTotal());
+            context.setMemory(getMemoryTotalUserspace());
             jvmOptions = new JvmOptions(context);
             jvmOptions.doAnalysis();
             if (jvmOptions.getOptions().size() == 0) {
@@ -528,6 +528,14 @@ public class FatalErrorLog {
         // Check if the JVM is running in a container
         if (isContainer()) {
             analysis.add(Analysis.INFO_CONTAINER);
+            // kubernetes Qos Guaranteed
+            if (getCpuQuota() > 0 && getCpuShares() > 0 && getCpuQuota() != getCpuShares()) {
+                analysis.add(Analysis.WARN_KUBERNETES_QOS_GUARANTEED_NOT);
+            }
+            // No cpu quota
+            if (getCpuQuota() == -1) {
+                analysis.add(Analysis.INFO_CPU_QUOTA_NO);
+            }
         }
         // Check if the crash is due to crashtestdummy.war, an app used by support for testing.
         if (isInStack("org\\.apache\\.jsp\\.thismaycrash_jsp")) {
@@ -757,8 +765,8 @@ public class FatalErrorLog {
             }
         }
         // Check for insufficient physical memory
-        if (getJvmMemoryHeapReserved() > 0 && getJvmMemoryMetaspaceReserved() > 0 && getMemoryTotal() > 0
-                && (getJvmMemoryHeapReserved() + getJvmMemoryMetaspaceReserved()) > getMemoryTotal()) {
+        if (getJvmMemoryHeapReserved() > 0 && getJvmMemoryMetaspaceReserved() > 0 && getMemoryTotalUserspace() > 0
+                && (getJvmMemoryHeapReserved() + getJvmMemoryMetaspaceReserved()) > getMemoryTotalUserspace()) {
             if (getSwapTotal() == 0) {
                 analysis.add(Analysis.WARN_HEAP_PLUS_METASPACE_GT_PHYSICAL_MEMORY_NOSWAP);
             } else {
@@ -806,9 +814,9 @@ public class FatalErrorLog {
                         // Allocation > (available commit limit - user_reserve_kbytes [assume worse case 128M] -
                         // admin_reserve_kbytes [assume worse case 8M])
                         analysis.add(Analysis.ERROR_OOME_OVERCOMMIT_RLIMIT_STARTUP);
-                    } else if (allocation >= 0 && (getMemoryFree() >= 0 || getSwapFree() >= 0)
-                            && allocation >= (Math.max(getMemoryFree(), 0) + Math.max(getSwapFree(), 0))) {
-                        if (JdkMath.calcPercent(allocation, getMemoryTotal()) < 50) {
+                    } else if (allocation >= 0 && (getMemoryFreeUserspace() >= 0 || getSwapFree() >= 0)
+                            && allocation >= (Math.max(getMemoryFreeUserspace(), 0) + Math.max(getSwapFree(), 0))) {
+                        if (JdkMath.calcPercent(allocation, getMemoryTotalUserspace()) < 50) {
                             analysis.add(Analysis.ERROR_OOME_EXTERNAL_STARTUP);
                         } else {
                             analysis.add(Analysis.ERROR_OOME_JVM_STARTUP);
@@ -840,8 +848,8 @@ public class FatalErrorLog {
                 analysis.remove(Analysis.INFO_JVM_STARTUP_FAILS);
             } else {
                 // Crash after startup
-                if (getJvmMemoryThreadStackReserved() > 0 && getMemoryTotal() > 0
-                        && JdkMath.calcPercent(getJvmMemoryThreadStackReserved(), getMemoryTotal()) > 50) {
+                if (getJvmMemoryThreadStackReserved() > 0 && getMemoryTotalUserspace() > 0
+                        && JdkMath.calcPercent(getJvmMemoryThreadStackReserved(), getMemoryTotalUserspace()) > 50) {
                     // thread leak
                     int executorPoolThreadCount = getJavaThreadCount(JdkRegEx.WILDFLY_EXECUTOR_POOL_THREAD);
                     if (executorPoolThreadCount > 0 && getJavaThreadCount() > 0
@@ -864,18 +872,19 @@ public class FatalErrorLog {
                         // Allocation > (available commit limit - user_reserve_kbytes [assume worse case 128M] -
                         // admin_reserve_kbytes [assume worse case 8M])
                         analysis.add(Analysis.ERROR_OOME_OVERCOMMIT_RLIMIT);
-                    } else if (getFailedMemoryAllocation() > 0 && ((Os.LINUX == getOsTypeUserspace()
-                            && getOsMemoryAvailable() >= 0 && getFailedMemoryAllocation() > getOsMemoryAvailable())
-                            || (getMemoryFree() >= 0 || getSwapFree() >= 0)
-                                    && getFailedMemoryAllocation() >= (Math.max(getMemoryFree(), 0)
-                                            + Math.max(getSwapFree(), 0)))) {
+                    } else if (getFailedMemoryAllocation() > 0
+                            && ((Os.LINUX == getOsTypeUserspace() && getMemoryAvailableKernel() >= 0
+                                    && getFailedMemoryAllocation() > getMemoryAvailableKernel())
+                                    || (getMemoryFreeUserspace() >= 0 || getSwapFree() >= 0)
+                                            && getFailedMemoryAllocation() >= (Math.max(getMemoryFreeUserspace(), 0)
+                                                    + Math.max(getSwapFree(), 0)))) {
                         // Allocation > available physical memory
-                        if (getJvmMemoryTotalReserved() > 0 && getMemoryTotal() > 0) {
-                            if (JdkMath.calcPercent(getJvmMemoryTotalReserved(), getMemoryTotal()) >= 95) {
+                        if (getJvmMemoryTotalReserved() > 0 && getMemoryTotalUserspace() > 0) {
+                            if (JdkMath.calcPercent(getJvmMemoryTotalReserved(), getMemoryTotalUserspace()) >= 95) {
                                 analysis.add(Analysis.ERROR_OOME_JVM);
                             } else {
-                                if (getJvmMemoryTotalUsed() > 0
-                                        && JdkMath.calcPercent(getJvmMemoryTotalUsed(), getMemoryTotal()) < 95) {
+                                if (getJvmMemoryTotalUsed() > 0 && JdkMath.calcPercent(getJvmMemoryTotalUsed(),
+                                        getMemoryTotalUserspace()) < 95) {
                                     if (getMemBalloonedNow() > 0) {
                                         analysis.add(Analysis.ERROR_OOME_EXTERNAL_OR_HYPERVISOR);
                                     } else {
@@ -886,13 +895,14 @@ public class FatalErrorLog {
                                 }
                             }
                         }
-                    } else if ((getFailedMemoryAllocation() > 0 && (getMemoryFree() >= 0 || getSwapFree() >= 0)
-                            && getFailedMemoryAllocation() < (Math.max(getMemoryFree(), 0)
+                    } else if ((getFailedMemoryAllocation() > 0 && (getMemoryFreeUserspace() >= 0 || getSwapFree() >= 0)
+                            && getFailedMemoryAllocation() < (Math.max(getMemoryFreeUserspace(), 0)
                                     + Math.max(getSwapFree(), 0)))
-                            || ((getMemoryFree() >= 0 && getMemoryTotal() > 0
-                                    && JdkMath.calcPercent(getMemoryFree(), getMemoryTotal()) >= 50)
-                                    || (getJvmMemoryTotalCommitted() >= 0 && getMemoryTotal() > 0 && JdkMath
-                                            .calcPercent(getJvmMemoryTotalCommitted(), getMemoryTotal()) < 50))) {
+                            || ((getMemoryFreeUserspace() >= 0 && getMemoryTotalUserspace() > 0
+                                    && JdkMath.calcPercent(getMemoryFreeUserspace(), getMemoryTotalUserspace()) >= 50)
+                                    || (getJvmMemoryTotalCommitted() >= 0 && getMemoryTotalUserspace() > 0
+                                            && JdkMath.calcPercent(getJvmMemoryTotalCommitted(),
+                                                    getMemoryTotalUserspace()) < 50))) {
                         // Likely a limit if: (1) allocation < available physical memory. (2) JVM memory < 1/2 total
                         // memory.
                         if (Os.WINDOWS == getOsTypeUserspace()) {
@@ -1641,7 +1651,8 @@ public class FatalErrorLog {
             analysis.add(Analysis.WARN_EXPERIMENTAL_ERGONOMIC);
         }
         // Check for vm.overcommit_memory=2 and vm.overcommit_ratio=100
-        if (getMemoryTotal() > 0 && getOsCommitLimit() > 0 && getMemoryTotal() == getOsCommitLimit()) {
+        if (getMemoryTotalUserspace() > 0 && getOsCommitLimit() > 0
+                && getMemoryTotalUserspace() == getOsCommitLimit()) {
             analysis.add(Analysis.INFO_OVERCOMMIT_DISABLED_RATIO_100);
         }
         // Check for timeouts occurring during error reporting
@@ -1714,7 +1725,7 @@ public class FatalErrorLog {
             analysis.add(Analysis.WARN_RHEL7_ELS_UNSUPPORTED_VERSION);
         }
         // Windows small page file size
-        if (Os.WINDOWS == getOsTypeUserspace() && getSwapTotal() < getMemoryTotal()) {
+        if (Os.WINDOWS == getOsTypeUserspace() && getSwapTotal() < getMemoryTotalUserspace()) {
             analysis.add(Analysis.WARN_PAGE_FILE_SMALL);
         }
         // 32-bit JDK
@@ -1733,12 +1744,12 @@ public class FatalErrorLog {
             }
         }
         // External processes consuming significant memory
-        if (getMemoryTotal() > 0 && getMemoryFree() >= 0 && getJvmMemoryTotalUsed() >= 0) {
-            long memoryExternal = getMemoryTotal() - getMemoryFree() - getJvmMemoryTotalUsed();
+        if (getMemoryTotalUserspace() > 0 && getMemoryFreeUserspace() >= 0 && getJvmMemoryTotalUsed() >= 0) {
+            long memoryExternal = getMemoryTotalUserspace() - getMemoryFreeUserspace() - getJvmMemoryTotalUsed();
             if (getJvmMemorySwappedOut() > 0) {
                 memoryExternal = memoryExternal - getJvmMemorySwappedOut();
             }
-            if (memoryExternal >= 0 && JdkMath.calcPercent(memoryExternal, getMemoryTotal()) >= 10) {
+            if (memoryExternal >= 0 && JdkMath.calcPercent(memoryExternal, getMemoryTotalUserspace()) >= 10) {
                 analysis.add(0, Analysis.WARN_MEMORY_EXTERNAL);
             }
         }
@@ -1835,14 +1846,6 @@ public class FatalErrorLog {
                 && !(getJavaVersionMajor() == 8 || getJavaVersionMajor() == 11)) {
             analysis.add(Analysis.ERROR_RHEL7_JDK_VERSION);
 
-        }
-        // kubernetes Qos Guaranteed
-        if (getCpuQuota() > 0 && getCpuShares() > 0 && getCpuQuota() != getCpuShares()) {
-            analysis.add(Analysis.WARN_KUBERNETES_QOS_GUARANTEED_NOT);
-        }
-        // No cpu quota
-        if (getCpuQuota() == -1) {
-            analysis.add(Analysis.INFO_CPU_QUOTA_NO);
         }
         // multi-thread collector < 2 cpu/cores
         if (isMultithreadedGc() && getActiveProcessorCount() > 0 && getActiveProcessorCount() < 2) {
@@ -2334,12 +2337,13 @@ public class FatalErrorLog {
                 a.add(new String[] { item.getKey(), s.toString() });
             } else if (item.getKey().equals(Analysis.WARN_MEMORY_EXTERNAL.toString())) {
                 StringBuffer s = new StringBuffer(item.getValue());
-                long memoryExternal = getMemoryTotal() - getMemoryFree() - getJvmMemoryTotalUsed();
+                long memoryExternal = getMemoryTotalUserspace() - getMemoryFreeUserspace() - getJvmMemoryTotalUsed();
                 if (getJvmMemorySwappedOut() > 0) {
                     memoryExternal = memoryExternal - getJvmMemorySwappedOut();
                 }
-                int percent = JdkMath.calcPercent(memoryExternal, getMemoryTotal());
-                if ((percent == 0 && memoryExternal > 0) || (percent == 100 && memoryExternal < getMemoryTotal())) {
+                int percent = JdkMath.calcPercent(memoryExternal, getMemoryTotalUserspace());
+                if ((percent == 0 && memoryExternal > 0)
+                        || (percent == 100 && memoryExternal < getMemoryTotalUserspace())) {
                     // Provide rounding clue
                     s.append("~");
                 }
@@ -3988,14 +3992,14 @@ public class FatalErrorLog {
             while (iterator.hasNext()) {
                 Memory event = iterator.next();
                 if (event.getSwapTotal() >= 0) {
-                    if (getOsTypeUserspace() == Os.WINDOWS && getMemoryTotal() >= 0) {
-                        swapTotal = event.getSwapTotal() - getMemoryTotal();
+                    if (getOsTypeUserspace() == Os.WINDOWS && getMemoryTotalUserspace() >= 0) {
+                        swapTotal = event.getSwapTotal() - getMemoryTotalUserspace();
                     } else {
                         swapTotal = event.getSwapTotal();
                     }
                     break;
-                } else if (event.getPageFileTotal() >= 0 && getMemoryTotal() >= 0) {
-                    swapTotal = event.getPageFileTotal() - getMemoryTotal();
+                } else if (event.getPageFileTotal() >= 0 && getMemoryTotalUserspace() >= 0) {
+                    swapTotal = event.getPageFileTotal() - getMemoryTotalUserspace();
                     break;
                 }
             }
@@ -4726,10 +4730,24 @@ public class FatalErrorLog {
     }
 
     /**
+     * @return The available OS physical memory in bytes.
+     */
+    public long getMemoryAvailableKernel() {
+        return getRhelMemAvailable();
+    }
+
+    /**
+     * @return The free OS physical memory in bytes.
+     */
+    public long getMemoryFreeKernel() {
+        return getRhelMemFree();
+    }
+
+    /**
      * @return Estimated memory available for allocations without causing swapping in bytes, or Long.MIN_VALUE if
      *         undetermined.
      */
-    public long getMemoryFree() {
+    public long getMemoryFreeUserspace() {
         long memoryFree = Long.MIN_VALUE;
         if (!memories.isEmpty()) {
             Iterator<Memory> iterator = memories.iterator();
@@ -4742,15 +4760,49 @@ public class FatalErrorLog {
             }
         }
         if (memoryFree < 0) {
-            memoryFree = getOsMemoryFree();
+            memoryFree = getMemoryFreeKernel();
         }
         return memoryFree;
     }
 
     /**
+     * @return The total available OS physical memory in bytes.
+     */
+    public long getMemoryTotalKernel() {
+        long osMemoryTotal = Long.MIN_VALUE;
+        if (!meminfos.isEmpty()) {
+            String regexMemTotal = "MemTotal:[ ]{0,}(\\d{1,}) kB";
+            Pattern pattern = Pattern.compile(regexMemTotal);
+            Iterator<Meminfo> iterator = meminfos.iterator();
+            while (iterator.hasNext()) {
+                Meminfo event = iterator.next();
+                Matcher matcher = pattern.matcher(event.getLogEntry());
+                if (matcher.find()) {
+                    osMemoryTotal = JdkUtil.convertSize(Long.parseLong(matcher.group(1)), 'K', 'B');
+                    break;
+                }
+            }
+        }
+        if (osMemoryTotal < 0 && !gcPreciousLogs.isEmpty()) {
+            String regexMemory = "Memory: (\\d{1,})M";
+            Pattern pattern = Pattern.compile(regexMemory);
+            Iterator<GcPreciousLog> iterator = gcPreciousLogs.iterator();
+            while (iterator.hasNext()) {
+                GcPreciousLog event = iterator.next();
+                Matcher matcher = pattern.matcher(event.getLogEntry());
+                if (matcher.find()) {
+                    osMemoryTotal = JdkUtil.convertSize(Long.parseLong(matcher.group(1)), 'M', 'B');
+                    break;
+                }
+            }
+        }
+        return osMemoryTotal;
+    }
+
+    /**
      * @return The total available physical memory in bytes.
      */
-    public long getMemoryTotal() {
+    public long getMemoryTotalUserspace() {
         long memoryTotal = Long.MIN_VALUE;
         if (!memories.isEmpty()) {
             Iterator<Memory> iterator = memories.iterator();
@@ -4763,7 +4815,7 @@ public class FatalErrorLog {
             }
         }
         if (memoryTotal < 0) {
-            memoryTotal = getOsMemoryTotal();
+            memoryTotal = getMemoryTotalKernel();
         }
         return memoryTotal;
     }
@@ -5071,54 +5123,6 @@ public class FatalErrorLog {
 
     public List<OsInfo> getOsInfos() {
         return osInfos;
-    }
-
-    /**
-     * @return The available OS physical memory in bytes.
-     */
-    public long getOsMemoryAvailable() {
-        return getRhelMemAvailable();
-    }
-
-    /**
-     * @return The free OS physical memory in bytes.
-     */
-    public long getOsMemoryFree() {
-        return getRhelMemFree();
-    }
-
-    /**
-     * @return The total available OS physical memory in bytes.
-     */
-    public long getOsMemoryTotal() {
-        long osMemoryTotal = Long.MIN_VALUE;
-        if (!meminfos.isEmpty()) {
-            String regexMemTotal = "MemTotal:[ ]{0,}(\\d{1,}) kB";
-            Pattern pattern = Pattern.compile(regexMemTotal);
-            Iterator<Meminfo> iterator = meminfos.iterator();
-            while (iterator.hasNext()) {
-                Meminfo event = iterator.next();
-                Matcher matcher = pattern.matcher(event.getLogEntry());
-                if (matcher.find()) {
-                    osMemoryTotal = JdkUtil.convertSize(Long.parseLong(matcher.group(1)), 'K', 'B');
-                    break;
-                }
-            }
-        }
-        if (osMemoryTotal < 0 && !gcPreciousLogs.isEmpty()) {
-            String regexMemory = "Memory: (\\d{1,})M";
-            Pattern pattern = Pattern.compile(regexMemory);
-            Iterator<GcPreciousLog> iterator = gcPreciousLogs.iterator();
-            while (iterator.hasNext()) {
-                GcPreciousLog event = iterator.next();
-                Matcher matcher = pattern.matcher(event.getLogEntry());
-                if (matcher.find()) {
-                    osMemoryTotal = JdkUtil.convertSize(Long.parseLong(matcher.group(1)), 'M', 'B');
-                    break;
-                }
-            }
-        }
-        return osMemoryTotal;
     }
 
     /**
@@ -5711,9 +5715,9 @@ public class FatalErrorLog {
             while (iterator.hasNext()) {
                 Memory event = iterator.next();
                 if (event.getSwapFree() >= 0) {
-                    if (getOsTypeUserspace() == Os.WINDOWS && getMemoryFree() >= 0) {
+                    if (getOsTypeUserspace() == Os.WINDOWS && getMemoryFreeUserspace() >= 0) {
                         // Assume page file becomes full before physical memory?
-                        swapFree = Math.max(event.getSwapFree() - getMemoryFree(), 0);
+                        swapFree = Math.max(event.getSwapFree() - getMemoryFreeUserspace(), 0);
                     } else {
                         Matcher matcher = Memory.PATTERN.matcher(event.getLogEntry());
                         if (matcher.find() && matcher.group(15) != null && matcher.group(17) != null) {
@@ -5723,9 +5727,9 @@ public class FatalErrorLog {
                         break;
                     }
                     break;
-                } else if (event.getPageFileFree() >= 0 && getMemoryFree() >= 0) {
+                } else if (event.getPageFileFree() >= 0 && getMemoryFreeUserspace() >= 0) {
                     // Assume page file becomes full before physical memory?
-                    swapFree = Math.max(event.getPageFileFree() - getMemoryFree(), 0);
+                    swapFree = Math.max(event.getPageFileFree() - getMemoryFreeUserspace(), 0);
                     break;
                 }
             }
@@ -5746,14 +5750,14 @@ public class FatalErrorLog {
             while (iterator.hasNext()) {
                 Memory event = iterator.next();
                 if (event.getSwapTotal() >= 0) {
-                    if (getOsTypeUserspace() == Os.WINDOWS && getMemoryTotal() >= 0) {
-                        swapTotal = event.getSwapTotal() - getMemoryTotal();
+                    if (getOsTypeUserspace() == Os.WINDOWS && getMemoryTotalUserspace() >= 0) {
+                        swapTotal = event.getSwapTotal() - getMemoryTotalUserspace();
                     } else {
                         swapTotal = event.getSwapTotal();
                     }
                     break;
-                } else if (event.getPageFileTotal() >= 0 && getMemoryTotal() >= 0) {
-                    swapTotal = event.getPageFileTotal() - getMemoryTotal();
+                } else if (event.getPageFileTotal() >= 0 && getMemoryTotalUserspace() >= 0) {
+                    swapTotal = event.getPageFileTotal() - getMemoryTotalUserspace();
                     break;
                 }
             }
@@ -6821,7 +6825,8 @@ public class FatalErrorLog {
      * @return true if memory is limited by a container, false otherwise.
      */
     public boolean isMemoryLimitedByContainer() {
-        return getOsMemoryTotal() > 0 && getMemoryTotal() > 0 && getOsMemoryTotal() != getMemoryTotal();
+        return getMemoryTotalKernel() > 0 && getMemoryTotalUserspace() > 0
+                && getMemoryTotalKernel() != getMemoryTotalUserspace();
     }
 
     /**
@@ -6952,7 +6957,8 @@ public class FatalErrorLog {
     public boolean isOvercommitDisabled() {
         boolean isOvercommitDisabled = false;
         // vm.overcommit_memory=2, vm.overcommit_ratio=100)
-        if (getMemoryTotal() > 0 && getOsCommitLimit() > 0 && getMemoryTotal() == getOsCommitLimit()) {
+        if (getMemoryTotalUserspace() > 0 && getOsCommitLimit() > 0
+                && getMemoryTotalUserspace() == getOsCommitLimit()) {
             isOvercommitDisabled = true;
         }
         return isOvercommitDisabled;

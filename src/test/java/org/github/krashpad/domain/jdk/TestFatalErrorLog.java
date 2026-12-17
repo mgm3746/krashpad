@@ -226,6 +226,35 @@ class TestFatalErrorLog {
     }
 
     @Test
+    void testContainer() {
+        FatalErrorLog fel = new FatalErrorLog();
+        String os = "OS:Red Hat Enterprise Linux release 8.10 (Ootpa)";
+        OsInfo osEvent = new OsInfo(os);
+        fel.getOsInfos().add(osEvent);
+        String uname = "uname:Linux 4.18.0-553.179.1.el8_10.x86_64 #1 SMP Sun Oct 25 20:59:55 EDT 2026 x86_64";
+        Uname unameEvent = new Uname(uname);
+        fel.setUname(unameEvent);
+        String meminfo = "MemTotal:       65157204 kB";
+        Meminfo meminfoEvent = new Meminfo(meminfo);
+        fel.getMeminfos().add(meminfoEvent);
+        Memory memory = new Memory("Memory: 4k page, physical 65157204k(7685916k free), swap 0k(0k free)");
+        fel.getMemories().add(memory);
+        String containerInfo = "cpu_quota: no quota";
+        ContainerInfo containerInfoEvent = new ContainerInfo(containerInfo);
+        fel.getContainerInfos().add(containerInfoEvent);
+        fel.doAnalysis();
+        assertFalse(fel.isOsUserspaceHummingbird(), "OS incorrectly identified as Hummingbird.");
+        assertEquals(OsVersion.RHEL8, fel.getOsVersionKernel(), "OS version kernel not correct.");
+        assertEquals(OsVersion.RHEL8, fel.getOsVersionUserspace(), "OS version userspace not correct.");
+        assertEquals(65157204L * 1024, fel.getMemoryTotalKernel(), "Kernel physical memory not correct.");
+        assertEquals(65157204L * 1024, fel.getMemoryTotalUserspace(), "Userspace Physical memory not correct.");
+        assertFalse(fel.hasAnalysis(Analysis.INFO_CONTAINER.getKey()),
+                Analysis.INFO_CONTAINER + " analysis incorrectly identified.");
+        assertFalse(fel.hasAnalysis(Analysis.INFO_CPU_QUOTA_NO.getKey()),
+                Analysis.INFO_CPU_QUOTA_NO + " analysis incorrectly identified.");
+    }
+
+    @Test
     void testCpuCapilityAvx2() {
         FatalErrorLog fel = new FatalErrorLog();
         String cpu = "CPU:total 8 (2 cores per cpu, 1 threads per core) family 6 model 63 stepping 0, cmov, cx8, "
@@ -555,8 +584,8 @@ class TestFatalErrorLog {
         String processMemory4 = "Swapped out: 0K";
         ProcessMemory processMemoryEvent4 = new ProcessMemory(processMemory4);
         fel.getProcessMemories().add(processMemoryEvent4);
-        assertEquals(239072600L * 1024, fel.getMemoryTotal(), "Physical memory not correct.");
-        assertEquals(32696996L * 1024, fel.getMemoryFree(), "Physical memory free not correct.");
+        assertEquals(239072600L * 1024, fel.getMemoryTotalUserspace(), "Userspace physical memory not correct.");
+        assertEquals(32696996L * 1024, fel.getMemoryFreeUserspace(), "Userspace physical memory free not correct.");
         assertEquals(10485756L * 1024, fel.getSwapTotal(), "Swap not correct.");
         assertEquals(10480892L * 1024, fel.getSwapFree(), "Swap free not correct.");
         assertEquals(
@@ -604,8 +633,8 @@ class TestFatalErrorLog {
                 + "map memory.";
         GcPreciousLog gcPreciousLogEvent5 = new GcPreciousLog(gcPreciousLog5);
         fel.getGcPreciousLogs().add(gcPreciousLogEvent5);
-        assertEquals(137917840L * 1024, fel.getMemoryTotal(), "Physical memory not correct.");
-        assertEquals(64251580L * 1024, fel.getMemoryFree(), "Physical memory free not correct.");
+        assertEquals(137917840L * 1024, fel.getMemoryTotalUserspace(), "Userspace physical memory not correct.");
+        assertEquals(64251580L * 1024, fel.getMemoryFreeUserspace(), "Userspace physical memory free not correct.");
         assertEquals(10485756L * 1024, fel.getSwapTotal(), "Swap not correct.");
         assertEquals(10485756L * 1024, fel.getSwapFree(), "Swap free not correct.");
         assertEquals(
@@ -644,8 +673,8 @@ class TestFatalErrorLog {
         MaxMapCount maxMapCountEvent2 = new MaxMapCount(maxMapCount2);
         fel.getMaxMapCounts().add(maxMapCountEvent2);
         fel.setDynamicLibrariesMappingCount(65532);
-        assertEquals(32604624L * 1024, fel.getMemoryTotal(), "Physical memory not correct.");
-        assertEquals(246236L * 1024, fel.getMemoryFree(), "Physical memory free not correct.");
+        assertEquals(32604624L * 1024, fel.getMemoryTotalUserspace(), "Userspace physical memory not correct.");
+        assertEquals(246236L * 1024, fel.getMemoryFreeUserspace(), "Userspace physical memory free not correct.");
         assertEquals(9768956L * 1024, fel.getSwapTotal(), "Swap not correct.");
         assertEquals(8337916L * 1024, fel.getSwapFree(), "Swap free not correct.");
         assertFalse(fel.isCrashOnStartup(), "Crash on startup incorrectly identified.");
@@ -667,9 +696,9 @@ class TestFatalErrorLog {
         assertEquals("Tue May  5 18:32:04 2020 CEST", fel.getCrashTimeString(), "Crash time not correct.");
         assertEquals("0d 0h 15m 56s", fel.getElapsedTime(), "Elapsed time not correct.");
         long physicalMemory = JdkUtil.convertSize(32780544, 'K', 'B');
-        assertEquals(physicalMemory, fel.getMemoryTotal(), "Physical memory not correct.");
+        assertEquals(physicalMemory, fel.getMemoryTotalKernel(), "Kernel physical memory not correct.");
         long physicalMemoryFree = JdkUtil.convertSize(2698868, 'K', 'B');
-        assertEquals(physicalMemoryFree, fel.getMemoryFree(), "Physical memory free not correct.");
+        assertEquals(physicalMemoryFree, fel.getMemoryFreeKernel(), "Kernel physical memory free not correct.");
         long swap = JdkUtil.convertSize(8191996, 'K', 'B');
         assertEquals(swap, fel.getSwapTotal(), "Swap not correct.");
         long swapFree = JdkUtil.convertSize(8190972, 'K', 'B');
@@ -1302,12 +1331,12 @@ class TestFatalErrorLog {
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
         long physicalMemory = JdkUtil.convertSize(1584737884, 'K', 'B');
-        assertEquals(physicalMemory, fel.getMemoryTotal(), "System physical memory not correct.");
+        assertEquals(physicalMemory, fel.getMemoryTotalKernel(), "Kernel physical memory not correct.");
         long physicalMemoryFree = JdkUtil.convertSize(136528040, 'K', 'B');
-        assertEquals(physicalMemoryFree, fel.getOsMemoryFree(), "System physical memory free not correct.");
+        assertEquals(physicalMemoryFree, fel.getMemoryFreeKernel(), "Kernel physical memory free not correct.");
         long physicalMemoryAvailable = JdkUtil.convertSize(135975020, 'K', 'B');
-        assertEquals(physicalMemoryAvailable, fel.getOsMemoryAvailable(),
-                "System physical memory available not correct.");
+        assertEquals(physicalMemoryAvailable, fel.getMemoryAvailableKernel(),
+                "Kernel physical memory available not correct.");
         long swap = JdkUtil.convertSize(33554428, 'K', 'B');
         assertEquals(swap, fel.getSwapTotal(), "System swap not correct.");
         long swapFree = JdkUtil.convertSize(33554428, 'K', 'B');
@@ -1336,9 +1365,9 @@ class TestFatalErrorLog {
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
         long physicalMemory = JdkUtil.convertSize(16058700, 'K', 'B');
-        assertEquals(physicalMemory, fel.getMemoryTotal(), "Physical memory not correct.");
+        assertEquals(physicalMemory, fel.getMemoryTotalUserspace(), "Userspace physical memory not correct.");
         long physicalMemoryFree = JdkUtil.convertSize(1456096, 'K', 'B');
-        assertEquals(physicalMemoryFree, fel.getMemoryFree(), "Physical memory free not correct.");
+        assertEquals(physicalMemoryFree, fel.getMemoryFreeUserspace(), "Userspace physical memory free not correct.");
         long swap = JdkUtil.convertSize(8097788, 'K', 'B');
         assertEquals(swap, fel.getSwapTotal(), "Swap not correct.");
         long swapFree = JdkUtil.convertSize(7612768, 'K', 'B');
@@ -1369,9 +1398,9 @@ class TestFatalErrorLog {
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
         long physicalMemory = JdkUtil.convertSize(16383, 'M', 'B');
-        assertEquals(physicalMemory, fel.getMemoryTotal(), "Physical memory not correct.");
+        assertEquals(physicalMemory, fel.getMemoryTotalUserspace(), "Userspace physical memory not correct.");
         long physicalMemoryFree = JdkUtil.convertSize(203, 'M', 'B');
-        assertEquals(physicalMemoryFree, fel.getMemoryFree(), "Physical memory free not correct.");
+        assertEquals(physicalMemoryFree, fel.getMemoryFreeUserspace(), "Userspace physical memory free not correct.");
         long memBalloonedNow = JdkUtil.convertSize(0, 'K', 'B');
         assertEquals(memBalloonedNow, fel.getMemBalloonedNow(), "Memory ballooned now not correct.");
         assertEquals(1, fel.getNativeLibraries().size(), "Native library count not correct.");
@@ -1396,8 +1425,8 @@ class TestFatalErrorLog {
         Memory memory = new Memory(
                 "Memory: 4k page, physical 83885040k(45900432k free), swap 85982192k(42352392k free)");
         fel.getMemories().add(memory);
-        assertEquals(83885040L * 1024, fel.getMemoryTotal(), "Physical memory not correct.");
-        assertEquals(45900432L * 1024, fel.getMemoryFree(), "Physical memory free not correct.");
+        assertEquals(83885040L * 1024, fel.getMemoryTotalUserspace(), "Userspace physical memory not correct.");
+        assertEquals(45900432L * 1024, fel.getMemoryFreeUserspace(), "Userspace physical memory free not correct.");
         assertEquals((85982192L - 83885040L) * 1024, fel.getSwapTotal(), "Swap not correct.");
         assertEquals(0L, fel.getSwapFree(), "Swap free not correct.");
         assertFalse(fel.isCrashOnStartup(), "Crash on startup incorrectly identified.");
@@ -1427,8 +1456,8 @@ class TestFatalErrorLog {
         Memory memory = new Memory(
                 "Memory: 4k page, physical 83885040k(45900432k free), swap 85982192k(42352392k free)");
         fel.getMemories().add(memory);
-        assertEquals(83885040L * 1024, fel.getMemoryTotal(), "Physical memory not correct.");
-        assertEquals(45900432L * 1024, fel.getMemoryFree(), "Physical memory free not correct.");
+        assertEquals(83885040L * 1024, fel.getMemoryTotalUserspace(), "Userspace physical memory not correct.");
+        assertEquals(45900432L * 1024, fel.getMemoryFreeUserspace(), "Userspace physical memory free not correct.");
         assertEquals((85982192L - 83885040L) * 1024, fel.getSwapTotal(), "Swap not correct.");
         assertEquals(0L, fel.getSwapFree(), "Swap free not correct.");
         assertTrue(fel.isMemoryAllocationFail(), "Memory allocation failure not identified.");
@@ -1583,9 +1612,10 @@ class TestFatalErrorLog {
         String meminfo2 = "MemAvailable:   58020584 kB";
         Meminfo meminfoEvent2 = new Meminfo(meminfo2);
         fel.getMeminfos().add(meminfoEvent2);
-        assertEquals(JdkUtil.convertSize(953396, 'K', 'B'), fel.getOsMemoryFree(), "OsMemoryFree not correct.");
-        assertEquals(JdkUtil.convertSize(58020584, 'K', 'B'), fel.getOsMemoryAvailable(),
-                "OsMemoryAvailable not correct.");
+        assertEquals(JdkUtil.convertSize(953396, 'K', 'B'), fel.getMemoryFreeKernel(),
+                "Kernel physical memory free not correct.");
+        assertEquals(JdkUtil.convertSize(58020584, 'K', 'B'), fel.getMemoryAvailableKernel(),
+                "Kernel physical memory not correct.");
     }
 
     @Test
@@ -2066,9 +2096,9 @@ class TestFatalErrorLog {
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
         long physicalMemory = JdkUtil.convertSize(8388608, 'K', 'B');
-        assertEquals(physicalMemory, fel.getMemoryTotal(), "Physical memory not correct.");
+        assertEquals(physicalMemory, fel.getMemoryTotalUserspace(), "Userspace physical memory not correct.");
         long physicalMemoryFree = JdkUtil.convertSize(1334692, 'K', 'B');
-        assertEquals(physicalMemoryFree, fel.getMemoryFree(), "Physical memory free not correct.");
+        assertEquals(physicalMemoryFree, fel.getMemoryFreeUserspace(), "Userspace physical memory free not correct.");
         long swap = JdkUtil.convertSize(0, 'K', 'B');
         assertEquals(swap, fel.getSwapTotal(), "Swap not correct.");
         long swapFree = JdkUtil.convertSize(0, 'K', 'B');
@@ -2407,9 +2437,9 @@ class TestFatalErrorLog {
         FatalErrorLog fel = manager.parse(testFile);
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
         long physicalMemory = JdkUtil.convertSize(16776740, 'K', 'B');
-        assertEquals(physicalMemory, fel.getMemoryTotal(), "System physical memory not correct.");
+        assertEquals(physicalMemory, fel.getMemoryTotalUserspace(), "Userspace physical memory not correct.");
         long physicalMemoryFree = JdkUtil.convertSize(674168, 'K', 'B');
-        assertEquals(physicalMemoryFree, fel.getMemoryFree(), "System physical memory free not correct.");
+        assertEquals(physicalMemoryFree, fel.getMemoryFreeUserspace(), "Userspace physical memory free not correct.");
         long commitLimit = JdkUtil.convertSize(20970784, 'K', 'B');
         assertEquals(commitLimit - physicalMemory, fel.getSwapTotal(), "System swap not correct.");
         assertEquals(0, fel.getSwapFree(), "System swap free not correct.");
@@ -2524,9 +2554,9 @@ class TestFatalErrorLog {
         fel.getMemories().add(memory1);
         fel.getMemories().add(memory2);
         long physicalMemory = JdkUtil.convertSize(114687, 'M', 'B');
-        assertEquals(physicalMemory, fel.getMemoryTotal(), "System physical memory not correct.");
+        assertEquals(physicalMemory, fel.getMemoryTotalUserspace(), "Userspace physical memory not correct.");
         long physicalMemoryFree = JdkUtil.convertSize(1028, 'M', 'B');
-        assertEquals(physicalMemoryFree, fel.getMemoryFree(), "System physical memory free not correct.");
+        assertEquals(physicalMemoryFree, fel.getMemoryFreeUserspace(), "Userspace physical memory free not correct.");
         long commitLimit = JdkUtil.convertSize(229376, 'M', 'B');
         assertEquals(commitLimit - physicalMemory, fel.getSwapTotal(), "System swap not correct.");
         assertEquals((6785L - 1028L) * 1024 * 1024, fel.getSwapFree(), "System swap free not correct.");

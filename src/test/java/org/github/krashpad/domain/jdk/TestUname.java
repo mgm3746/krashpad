@@ -75,7 +75,7 @@ class TestUname {
     }
 
     @Test
-    void testRhel10() {
+    void testRhel10Update2() {
         String logLine = "uname: Linux 6.12.0-211.16.1.el10_2.x86_64 #1 SMP PREEMPT_DYNAMIC "
                 + "Mon May 18 10:23:57 EDT 2026 x86_64";
         assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.UNAME,
@@ -106,18 +106,6 @@ class TestUname {
     }
 
     @Test
-    void testRhel79() {
-        String logLine = "uname:Linux 3.10.0-1160.62.1.rt56.1203.el7.x86_64 #1 SMP PREEMPT RT Thu Mar 24 08:20:30 UTC "
-                + "2022 x86_64";
-        assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.UNAME,
-                JdkUtil.LogEventType.UNAME.toString() + " not identified.");
-        LogEvent event = JdkUtil.parseLogLine(logLine, null);
-        assertEquals(Arch.X86_64, ((Uname) event).getArch(), "Arch not correct.");
-        assertEquals(Os.LINUX, ((Uname) event).getOsType(), "Version not correct.");
-        assertEquals(OsVendor.REDHAT, ((Uname) event).getOsVendor(), "Vendor not correct.");
-    }
-
-    @Test
     void testRhel7Ppc64() {
         String logLine = "uname:Linux 3.10.0-693.el7.ppc64 #1 SMP Thu Jul 6 20:01:28 EDT 2017 ppc64";
         assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.UNAME,
@@ -142,7 +130,35 @@ class TestUname {
     }
 
     @Test
-    void testRhel8() {
+    void testRhel7Update9() {
+        String logLine = "uname:Linux 3.10.0-1160.62.1.rt56.1203.el7.x86_64 #1 SMP PREEMPT RT Thu Mar 24 08:20:30 UTC "
+                + "2022 x86_64";
+        assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.UNAME,
+                JdkUtil.LogEventType.UNAME.toString() + " not identified.");
+        LogEvent event = JdkUtil.parseLogLine(logLine, null);
+        assertEquals(Arch.X86_64, ((Uname) event).getArch(), "Arch not correct.");
+        assertEquals(Os.LINUX, ((Uname) event).getOsType(), "Version not correct.");
+        assertEquals(OsVendor.REDHAT, ((Uname) event).getOsVendor(), "Vendor not correct.");
+    }
+
+    @Test
+    void testRhel8Update10() {
+        String logLine = "uname:Linux 4.18.0-553.179.1.el8_10.x86_64 #1 SMP Sun Oct 25 20:59:55 EDT 2026 x86_64";
+        assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.UNAME,
+                JdkUtil.LogEventType.UNAME.toString() + " not identified.");
+        LogEvent event = JdkUtil.parseLogLine(logLine, null);
+        assertEquals(Arch.X86_64, ((Uname) event).getArch(), "Arch not correct.");
+        assertEquals(Os.LINUX, ((Uname) event).getOsType(), "Version not correct.");
+        assertEquals("Linux 4.18.0-553.179.1.el8_10.x86_64", ((Uname) event).getKernelString(),
+                "Kernel string not correct.");
+        assertEquals(4, ((Uname) event).getKernelVersionMajor(), "Kernel major version not correct.");
+        assertEquals(18, ((Uname) event).getKernelVersionMinor(), "Kernel minor version not correct.");
+        assertEquals(OsVendor.REDHAT, ((Uname) event).getOsVendor(), "Vendor not correct.");
+        assertEquals(OsVersion.RHEL8, ((Uname) event).getOsVersion(), "Version not correct.");
+    }
+
+    @Test
+    void testRhel8Update2() {
         String logLine = "uname:Linux 4.18.0-193.14.3.el8_2.x86_64 #1 SMP Mon Jul 20 15:02:29 UTC 2020 x86_64";
         assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.UNAME,
                 JdkUtil.LogEventType.UNAME.toString() + " not identified.");
@@ -154,7 +170,7 @@ class TestUname {
     }
 
     @Test
-    void testRhel85() {
+    void testRhel8Update5() {
         String logLine = "uname: Linux 4.18.0-348.2.1.el8_5.x86_64 #1 SMP Mon Nov 8 13:30:15 EST 2021 x86_64";
         assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.UNAME,
                 JdkUtil.LogEventType.UNAME.toString() + " not identified.");
@@ -167,7 +183,7 @@ class TestUname {
     }
 
     @Test
-    void testRhel93Aarch64() {
+    void testRhel9Update3Aarch64() {
         String logLine = "uname: Linux 5.14.0-362.18.1.el9_3.aarch64 #1 SMP PREEMPT_DYNAMIC Wed Jan 3 18:51:55 EST "
                 + "2024 aarch64";
         assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.UNAME,
@@ -180,7 +196,7 @@ class TestUname {
     }
 
     @Test
-    void testRhel94S390x() {
+    void testRhel9Update4S390x() {
         String logLine = "uname: Linux 5.14.0-427.96.1.el9_4.s390x #1 SMP Wed Oct 22 07:02:11 EDT 2025 s390x";
         assertTrue(JdkUtil.identifyEventType(logLine, null) == JdkUtil.LogEventType.UNAME,
                 JdkUtil.LogEventType.UNAME.toString() + " not identified.");

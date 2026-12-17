@@ -195,9 +195,9 @@ public class Uname implements LogEvent, HeaderEvent {
      */
     public Os getOsType() {
         Os osType = Os.UNIDENTIFIED;
-        if (getUname().matches("Linux.+")) {
+        if (getKernelString().matches("Linux.+")) {
             osType = Os.LINUX;
-        } else if (getUname().matches("SunOS.+")) {
+        } else if (getKernelString().matches("SunOS.+")) {
             osType = Os.SOLARIS;
         }
         return osType;
@@ -208,11 +208,11 @@ public class Uname implements LogEvent, HeaderEvent {
      */
     public OsVendor getOsVendor() {
         OsVendor osVendor = OsVendor.UNIDENTIFIED;
-        if (getUname().matches("Linux.+\\.fc(43|44|45)\\..+")) {
+        if (getKernelString().matches("Linux.+\\.fc(43|44|45).+")) {
             osVendor = OsVendor.FEDORA;
-        } else if (getUname().matches("Linux.+\\.el(6|7|(8|9|10)_\\d)\\..+")) {
+        } else if (getKernelString().matches("Linux.+\\.el(6|7|8|9|10).+")) {
             osVendor = OsVendor.REDHAT;
-        } else if (getUname().matches("SunOS.+")) {
+        } else if (getKernelString().matches("SunOS.+")) {
             osVendor = OsVendor.ORACLE;
         }
         return osVendor;
@@ -223,21 +223,21 @@ public class Uname implements LogEvent, HeaderEvent {
      */
     public OsVersion getOsVersion() {
         OsVersion osVersion = OsVersion.UNIDENTIFIED;
-        if (getUname().matches("Linux.+\\.fc43\\..+")) {
+        if (getKernelString().matches("Linux.+\\.fc43.+")) {
             osVersion = OsVersion.FEDORA43;
-        } else if (getUname().matches("Linux.+\\.fc44\\..+")) {
+        } else if (getKernelString().matches("Linux.+\\.fc44.+")) {
             osVersion = OsVersion.FEDORA44;
-        } else if (getUname().matches("Linux.+\\.fc45\\..+")) {
+        } else if (getKernelString().matches("Linux.+\\.fc45.+")) {
             osVersion = OsVersion.FEDORA45;
-        } else if (getUname().matches("Linux.+\\.el6\\..+")) {
+        } else if (getKernelString().matches("Linux.+\\.el6.+")) {
             osVersion = OsVersion.RHEL6;
-        } else if (getUname().matches("Linux.+\\.el7\\..+")) {
+        } else if (getKernelString().matches("Linux.+\\.el7.+")) {
             osVersion = OsVersion.RHEL7;
-        } else if (getUname().matches("Linux.+\\.el8_\\d\\..+")) {
+        } else if (getKernelString().matches("Linux.+\\.el8.+")) {
             osVersion = OsVersion.RHEL8;
-        } else if (getUname().matches("Linux.+\\.el9_\\d\\..+")) {
+        } else if (getKernelString().matches("Linux.+\\.el9.+")) {
             osVersion = OsVersion.RHEL9;
-        } else if (getUname().matches("Linux.+\\.el10_\\d\\..+")) {
+        } else if (getKernelString().matches("Linux.+\\.el10.+")) {
             osVersion = OsVersion.RHEL10;
         }
         return osVersion;

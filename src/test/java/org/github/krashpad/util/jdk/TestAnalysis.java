@@ -642,17 +642,17 @@ class TestAnalysis {
         assertEquals("cgroup version: cgroupv1.", fel.getAnalysisLiteral(Analysis.INFO_CGROUP_VERSION.getKey()),
                 Analysis.INFO_CGROUP_VERSION + " analysis literal not correct.");
         long osMemoryTotal = JdkUtil.convertSize(396080512, 'K', 'B');
-        assertEquals(osMemoryTotal, fel.getOsMemoryTotal(), "OS memory total not correct.");
+        assertEquals(osMemoryTotal, fel.getMemoryTotalKernel(), "OS memory total not correct.");
         long memoryLimitInBytes = 4294967296L;
-        assertEquals(memoryLimitInBytes, fel.getMemoryTotal(), "Container memory total not correct.");
+        assertEquals(memoryLimitInBytes, fel.getMemoryTotalUserspace(), "Container memory total not correct.");
         long containerMemoryTotal = JdkUtil.convertSize(4194304, 'K', 'B');
-        assertEquals(containerMemoryTotal, fel.getMemoryTotal(), "Container memory total not correct.");
+        assertEquals(containerMemoryTotal, fel.getMemoryTotalUserspace(), "Container memory total not correct.");
         long osMemoryFree = JdkUtil.convertSize(226763360, 'K', 'B');
-        assertEquals(osMemoryFree, fel.getOsMemoryFree(), "OS memory free not correct.");
+        assertEquals(osMemoryFree, fel.getMemoryFreeKernel(), "OS memory free not correct.");
         long osMemoryAvailable = JdkUtil.convertSize(267723592, 'K', 'B');
-        assertEquals(osMemoryAvailable, fel.getOsMemoryAvailable(), "OS memory available not correct.");
+        assertEquals(osMemoryAvailable, fel.getMemoryAvailableKernel(), "OS memory available not correct.");
         long containerMemoryFree = JdkUtil.convertSize(11736, 'K', 'B');
-        assertEquals(containerMemoryFree, fel.getMemoryFree(), "Container memory free not correct.");
+        assertEquals(containerMemoryFree, fel.getMemoryFreeUserspace(), "Container memory free not correct.");
         assertTrue(fel.hasAnalysis(Analysis.INFO_CGROUP_MEMORY_LIMIT.getKey()),
                 Analysis.INFO_CGROUP_MEMORY_LIMIT + " analysis not identified.");
         assertEquals(1, fel.getNativeLibraries().size(), "Native library count not correct.");
@@ -666,6 +666,21 @@ class TestAnalysis {
         assertEquals(Integer.MIN_VALUE, fel.getCpuQuota(), "cpu_quota not correct");
         fel.getContainerInfos().add(new ContainerInfo("cpu_shares: not supported"));
         assertEquals(Integer.MIN_VALUE, fel.getCpuShares(), "cpu_shares not correct");
+    }
+
+    @Test
+    void testCpuQuotaNo() {
+        FatalErrorLog fel = new FatalErrorLog();
+        String os1 = "OS:";
+        OsInfo osEvent1 = new OsInfo(os1);
+        fel.getOsInfos().add(osEvent1);
+        String os2 = "Hummingbird OS release";
+        OsInfo osEvent2 = new OsInfo(os2);
+        fel.getOsInfos().add(osEvent2);
+        fel.getContainerInfos().add(new ContainerInfo("cpu_quota: no quota"));
+        fel.doAnalysis();
+        assertTrue(fel.hasAnalysis(Analysis.INFO_CPU_QUOTA_NO.getKey()),
+                Analysis.INFO_CPU_QUOTA_NO + " analysis not identified.");
     }
 
     @Test
@@ -859,15 +874,6 @@ class TestAnalysis {
         fel.doAnalysis();
         assertTrue(fel.hasAnalysis(Analysis.INFO_CRASHTESTDUMMY.getKey()),
                 Analysis.INFO_CRASHTESTDUMMY + " analysis not identified.");
-    }
-
-    @Test
-    void testCpuQuotaNo() {
-        FatalErrorLog fel = new FatalErrorLog();
-        fel.getContainerInfos().add(new ContainerInfo("cpu_quota: no quota"));
-        fel.doAnalysis();
-        assertTrue(fel.hasAnalysis(Analysis.INFO_CPU_QUOTA_NO.getKey()),
-                Analysis.INFO_CPU_QUOTA_NO + " analysis not identified.");
     }
 
     @Test
@@ -1491,9 +1497,9 @@ class TestAnalysis {
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
         assertFalse(fel.isRhBuildOpenJdk(), "RH build of OpenJDK incorrectly identified.");
         long physicalMemory = JdkUtil.convertSize(15995796, 'K', 'B');
-        assertEquals(physicalMemory, fel.getMemoryTotal(), "Physical memory not correct.");
+        assertEquals(physicalMemory, fel.getMemoryTotalUserspace(), "Physical memory not correct.");
         long physicalMemoryFree = JdkUtil.convertSize(241892, 'K', 'B');
-        assertEquals(physicalMemoryFree, fel.getMemoryFree(), "Physical memory free not correct.");
+        assertEquals(physicalMemoryFree, fel.getMemoryFreeUserspace(), "Physical memory free not correct.");
         long swap = JdkUtil.convertSize(10592252, 'K', 'B');
         assertEquals(swap, fel.getSwapTotal(), "Swap not correct.");
         long swapFree = JdkUtil.convertSize(4, 'K', 'B');
@@ -2163,6 +2169,12 @@ class TestAnalysis {
     @Test
     void testKubernetesQosGuaranteedNot() {
         FatalErrorLog fel = new FatalErrorLog();
+        String os1 = "OS:";
+        OsInfo osEvent1 = new OsInfo(os1);
+        fel.getOsInfos().add(osEvent1);
+        String os2 = "Hummingbird OS release";
+        OsInfo osEvent2 = new OsInfo(os2);
+        fel.getOsInfos().add(osEvent2);
         fel.getContainerInfos().add(new ContainerInfo("cpu_quota: 100000"));
         assertEquals(100000, fel.getCpuQuota(), "cpu_quota not correct");
         fel.getContainerInfos().add(new ContainerInfo("cpu_shares: 102"));
@@ -2567,9 +2579,9 @@ class TestAnalysis {
         assertTrue(fel.hasAnalysis(Analysis.WARN_MEMORY_EXTERNAL.getKey()),
                 Analysis.WARN_MEMORY_EXTERNAL + " analysis not identified.");
         long memoryTotal = JdkUtil.convertSize(16265996, 'K', 'B');
-        assertEquals(memoryTotal, fel.getMemoryTotal(), "Memory total not correct.");
+        assertEquals(memoryTotal, fel.getMemoryTotalUserspace(), "Memory total not correct.");
         long memoryFree = JdkUtil.convertSize(4007516, 'K', 'B');
-        assertEquals(memoryFree, fel.getMemoryFree(), "Memory free not correct.");
+        assertEquals(memoryFree, fel.getMemoryFreeUserspace(), "Memory free not correct.");
         assertEquals("External processes are consuming significant amounts of memory: 75%.",
                 fel.getAnalysisLiteral(Analysis.WARN_MEMORY_EXTERNAL.getKey()),
                 Analysis.WARN_MEMORY_EXTERNAL + " analysis literal not correct.");
@@ -2956,7 +2968,7 @@ class TestAnalysis {
         assertTrue(fel.isMemoryAllocationFail(), "Memory allocation failure not identified.");
         assertFalse(fel.isCrashOnStartup(), "Crash on startup incorrectly identified.");
         assertEquals(Long.MIN_VALUE, fel.getFailedMemoryAllocation(), "Memory allocation not correct.");
-        assertEquals(32593993728L, fel.getMemoryFree(), "Free memory not correct.");
+        assertEquals(32593993728L, fel.getMemoryFreeUserspace(), "Free memory not correct.");
         assertEquals(Long.MIN_VALUE, fel.getSwapFree(), "Swap not correct.");
         assertTrue(fel.hasAnalysis(Analysis.ERROR_OOME_RLIMIT_OOPS.getKey()),
                 Analysis.ERROR_OOME_RLIMIT_OOPS + " analysis not identified.");
@@ -2989,7 +3001,7 @@ class TestAnalysis {
         assertEquals(0, fel.getUnidentifiedLogLines().size(), "Unidentified log lines.");
         assertTrue(fel.isError("Out of Memory Error"), "Out Of Memory Error not identified.");
         long physicalMemory = JdkUtil.convertSize(24609684, 'K', 'B');
-        assertEquals(physicalMemory, fel.getMemoryTotal(), "Physical memory not correct.");
+        assertEquals(physicalMemory, fel.getMemoryTotalUserspace(), "Physical memory not correct.");
         long heapMax = JdkUtil.convertSize(16000, 'M', 'B');
         assertEquals(heapMax, fel.getJvmMemoryHeapReserved(), "Heap reserved not correct.");
         long heapCommittedYoung = JdkUtil.convertSize(4590080, 'K', 'B');
@@ -3083,7 +3095,7 @@ class TestAnalysis {
         assertTrue(fel.isMemoryAllocationFail(), "Memory allocation failure not identified.");
         assertTrue(fel.isCrashOnStartup(), "Crash on startup not identified.");
         assertEquals(2147483648L, fel.getFailedMemoryAllocation(), "Memory allocation not correct.");
-        assertEquals(194785280L, fel.getMemoryFree(), "Free memory not correct.");
+        assertEquals(194785280L, fel.getMemoryFreeUserspace(), "Free memory not correct.");
         assertEquals(533327872L, fel.getSwapFree(), "Swap not correct.");
         assertTrue(fel.hasAnalysis(Analysis.ERROR_OOME_EXTERNAL_STARTUP.getKey()),
                 Analysis.ERROR_OOME_EXTERNAL_STARTUP + " analysis not identified.");
@@ -3193,7 +3205,7 @@ class TestAnalysis {
         assertTrue(fel.isMemoryAllocationFail(), "Memory allocation failure not identified.");
         assertFalse(fel.isCrashOnStartup(), "Crash on startup incorrectly identified.");
         assertEquals(12288, fel.getFailedMemoryAllocation(), "Memory allocation not correct.");
-        assertEquals(19269935104L, fel.getMemoryFree(), "Free memory not correct.");
+        assertEquals(19269935104L, fel.getMemoryFreeUserspace(), "Free memory not correct.");
         assertEquals(6442446848L, fel.getSwapFree(), "Swap not correct.");
         assertFalse(fel.hasAnalysis(Analysis.ERROR_OOME.getKey()),
                 Analysis.ERROR_OOME + " analysis incorrectly identified.");
@@ -3473,7 +3485,7 @@ class TestAnalysis {
         assertTrue(fel.isMemoryAllocationFail(), "Memory allocation failure not identified.");
         assertFalse(fel.isCrashOnStartup(), "Crash on startup incorrectly identified.");
         assertEquals(12288, fel.getFailedMemoryAllocation(), "Memory allocation not correct.");
-        assertEquals(858320896L, fel.getMemoryFree(), "Free memory not correct.");
+        assertEquals(858320896L, fel.getMemoryFreeUserspace(), "Free memory not correct.");
         assertEquals(0, fel.getSwapFree(), "Swap not correct.");
         assertTrue(fel.hasAnalysis(Analysis.INFO_OVERCOMMIT_DISABLED_RATIO_100.getKey()),
                 Analysis.INFO_OVERCOMMIT_DISABLED_RATIO_100 + " analysis not identified.");
@@ -3603,7 +3615,7 @@ class TestAnalysis {
         fel.getGcPreciousLogs().add(gcPreciousLogEvent2);
         fel.doAnalysis();
         long osMemoryTotal = JdkUtil.convertSize(96991, 'M', 'B');
-        assertEquals(osMemoryTotal, fel.getOsMemoryTotal(), "OS memory total not correct.");
+        assertEquals(osMemoryTotal, fel.getMemoryTotalKernel(), "OS memory total not correct.");
     }
 
     /**
