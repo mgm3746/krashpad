@@ -541,6 +541,7 @@ public class KrashUtil {
         // p11-kit
         NATIVE_LIBRARIES_LINUX.add("libp11-kit.so.0.3.0");
         NATIVE_LIBRARIES_LINUX.add("libp11-kit.so.0.3.1");
+        NATIVE_LIBRARIES_LINUX.add("libp11-kit.so.0.4.10");
         // pango
         NATIVE_LIBRARIES_LINUX.add("libpango-1.0.so.0.4200.3");
         // pango
