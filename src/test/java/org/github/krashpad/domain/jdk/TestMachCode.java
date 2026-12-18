@@ -33,6 +33,14 @@ class TestMachCode {
     }
 
     @Test
+    void testDeoptMhHandlerCode() {
+        MachCode priorLogEvent = new MachCode("[MachCode]");
+        String logLine = "[Deopt MH Handler Code]";
+        assertTrue(JdkUtil.parseLogLine(logLine, priorLogEvent) instanceof MachCode,
+                JdkUtil.LogEventType.MACH_CODE.toString() + " not parsed.");
+    }
+
+    @Test
     void testEntryPoint() {
         MachCode priorLogEvent = new MachCode("[MachCode]");
         String logLine = "[Entry Point]";
@@ -55,7 +63,7 @@ class TestMachCode {
         assertTrue(JdkUtil.parseLogLine(logLine, priorLogEvent) instanceof MachCode,
                 JdkUtil.LogEventType.MACH_CODE.toString() + " not parsed.");
     }
-
+    
     @Test
     void testHash() {
         MachCode priorLogEvent = new MachCode("[MachCode]");

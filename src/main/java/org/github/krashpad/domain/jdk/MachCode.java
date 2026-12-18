@@ -63,8 +63,9 @@ public class MachCode implements LogEvent, HeaderEvent, ThrowAwayEvent {
      * Regular expression defining the logging.
      */
     private static final String REGEX = "^(" + _REGEX_HEADER
-            + "|  # .+|[ ]{22};.+|\\[Deopt Handler Code\\]|\\[Entry Point\\]|\\[Exception Handler\\]|\\[/MachCode\\]|"
-            + "\\[Stub Code\\]|\\[Verified Entry Point\\]|  " + JdkRegEx.ADDRESS + ": .+)$";
+            + "|  # .+|[ ]{22};.+|\\[Deopt Handler Code\\]|\\[Deopt MH Handler Code\\]|\\[Entry Point\\]|"
+            + "\\[Exception Handler\\]|\\[/MachCode\\]|\\[Stub Code\\]|\\[Verified Entry Point\\]|  " + JdkRegEx.ADDRESS
+            + ": .+)$";
 
     /**
      * Determine if the logLine matches the logging pattern(s) for this event.
